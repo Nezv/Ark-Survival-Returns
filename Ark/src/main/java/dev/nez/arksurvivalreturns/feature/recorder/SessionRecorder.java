@@ -467,6 +467,7 @@ public final class SessionRecorder {
         if (mind.chase() > 0) row.put("chase", mind.chase());
         if (mind.recovery() > 0) row.put("rec", mind.recovery());
         if (mind.feeding() > 0) row.put("feed", mind.feeding());
+        if (mind.digesting() > 0) row.put("digest", mind.digesting());
         if (mind.calmTicksRemaining() > 0) row.put("calm", mind.calmTicksRemaining());
         if (mind.flight() > 0) row.put("flight", mind.flight());
     }

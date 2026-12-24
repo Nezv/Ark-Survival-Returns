@@ -1002,6 +1002,15 @@ public final class ArkData implements DataProvider {
             put("data/" + NS + "/test_instance/" + name, Map.of("type", "minecraft:function",
                     "function", NS + ":" + name, "environment", NS + ":empty",
                     "structure", NS + ":test_population", "max_ticks", 400, "sky_access", true));
+        // Herds and hunts (P00): the afternoon for the awake ones, the early morning for the hunter due to sleep.
+        for (var hour : Map.of("herd_day", 9000, "herd_morning", 500).entrySet())
+            put("data/" + NS + "/test_environment/" + hour.getKey(), Map.of("type", "minecraft:all_of", "definitions", List.of(
+                    Map.of("type", "minecraft:game_rules", "rules", Map.of("minecraft:spawn_mobs", false, "minecraft:advance_time", false)),
+                    Map.of("type", "minecraft:clock_time", "clock", "minecraft:overworld", "time", hour.getValue()))));
+        for (String name : List.of("herd_hunt_by_day", "herd_to_water", "herd_eats_carcass", "herd_sleeps_in_the_open"))
+            put("data/" + NS + "/test_instance/" + name, Map.of("type", "minecraft:function", "function", NS + ":" + name,
+                    "environment", NS + (name.equals("herd_sleeps_in_the_open") ? ":herd_morning" : ":herd_day"),
+                    "structure", NS + ":test_population", "max_ticks", 1200, "sky_access", true));
         for (String name : List.of("carcass_kill", "carcass_eating", "carcass_loot", "carcass_player_kill"))
             put("data/" + NS + "/test_instance/" + name, Map.of("type", "minecraft:function",
                     "function", NS + ":" + name, "environment", NS + ":empty",

@@ -32,7 +32,11 @@ import net.minecraft.world.phys.Vec3;
 final class EncounterScenario {
     /** Open ground; a line of oaks five blocks apart (gaps a person sees through, trunks a giant cannot pass); a pond. */
     private enum Ground { OPEN, TREES, POND }
-    private record Trial(String name, Species species, int distance, int dayTime, int seconds, Ground ground) {}
+    private record Trial(String name, Species species, int distance, int dayTime, int seconds, Ground ground, Species prey) {
+        Trial(String name, Species species, int distance, int dayTime, int seconds, Ground ground) {
+            this(name, species, distance, dayTime, seconds, ground, null);
+        }
+    }
     private static final List<Trial> TRIALS = List.of(
             new Trial("giga_30", Species.GIGANOTOSAURUS, 30, 15000, 45, Ground.OPEN),
             new Trial("giga_60", Species.GIGANOTOSAURUS, 60, 15000, 45, Ground.OPEN),
@@ -40,13 +44,15 @@ final class EncounterScenario {
             new Trial("giga_trees_30", Species.GIGANOTOSAURUS, 30, 15000, 45, Ground.TREES),
             new Trial("parasaur_16", Species.PARASAUR, 16, 6000, 30, Ground.OPEN),
             new Trial("pegomastax_10", Species.PEGOMASTAX, 10, 6000, 30, Ground.OPEN),
-            new Trial("lystrosaurus_pond_20", Species.LYSTROSAURUS, 20, 6000, 45, Ground.POND));
+            new Trial("lystrosaurus_pond_20", Species.LYSTROSAURUS, 20, 6000, 45, Ground.POND),
+            // A hungry hunter by day with prey beside it and the observer far off: the hunt, the meal and the rest after.
+            new Trial("raptor_hunt_day", Species.VELOCIRAPTOR, 80, 6000, 90, Ground.OPEN, Species.PARASAUR));
     private static final int PAUSE_TICKS = 60, CLEAR_RADIUS = 160, AFTER_STRIKE_TICKS = 60, TREE_LINE = 8, POND_BEYOND = 10;
 
     private Vec3 origin;
     /** Ground a trial changed (its tree line), put back before the next trial so no trial sees another's terrain. */
     private AABB changed;
-    private CreatureEntity creature;
+    private CreatureEntity creature, quarry;
     private Trial current;
     private int index, started, nextTrial, struckAt = -1;
     private boolean drank, finished, spawnRule = true;
@@ -79,6 +85,8 @@ final class EncounterScenario {
         player.setHealth(player.getMaxHealth());
         player.getFoodData().setFoodLevel(20);
         if (creature != null) {
+            // The observer is beyond full detail in a hunting trial: the pair is kept awake.
+            if (quarry != null) { creature.engage(40); if (quarry.isAlive()) quarry.engage(40); }
             drank |= creature.behavior() == BehaviorState.DRINK;
             int age = session.tick() - started;
             if (!creature.isAlive() || creature.isRemoved()) finish(session, "lost");
@@ -141,6 +149,18 @@ final class EncounterScenario {
             nextTrial = session.tick() + PAUSE_TICKS;
             return;
         }
+        if (trial.prey() != null) {
+            var prey = ModContent.CREATURES.get(trial.prey()).get().create(world, EntitySpawnReason.COMMAND);
+            Vec3 near = origin.add(heading.scale(trial.distance() - 16));
+            var below = SpawnRules.surface(world, Mth.floor(near.x), Mth.floor(near.z));
+            if (prey != null && below != null) {
+                prey.initializeLevel(1);
+                prey.setPos(Vec3.atBottomCenterOf(below));
+                prey.setPersistenceRequired();
+                session.note(prey, "encounter_prey_" + trial.name());
+                if (world.addFreshEntity(prey)) quarry = prey;
+            }
+        }
         creature = mob; started = session.tick(); struckAt = -1; drank = false;
         log(session, "spawn", mob, new Row("trial").put("trial", trial.name()).put("species", trial.species().id)
                 .put("distance", trial.distance()).put("gap", dev.nez.arksurvivalreturns.feature.behavior.WildlifeSenses.bodyDistance(mob, player))
@@ -158,11 +178,13 @@ final class EncounterScenario {
         if (current.ground() == Ground.POND) row.flag("drank", drank).put("thirst", creature.wildlife().mind().thirst());
         if (changed != null && creature.level() instanceof ServerLevel world) row.put("trees_removed", unplant(world, changed));
         changed = null;
+        if (quarry != null) row.flag("prey_killed", !quarry.isAlive()).put("hunger", creature.wildlife().mind().hunger());
         log(session, result, creature, row);
         session.mark(observer, "test:encounter " + current.name() + " " + result);
         session.note(creature, "encounter_cleanup");
         creature.discard();
         creature = null;
+        if (quarry != null) { quarry.discard(); quarry = null; }
         nextTrial = session.tick() + PAUSE_TICKS;
     }
 

@@ -8,7 +8,8 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * Sleeping-site rule of the land hunters. Trees in a biome are necessary but not sufficient. It no longer
- * gates spawning: hunters are placed by day as well and walk to cover, or stay awake where there is none.
+ * gates spawning: hunters are placed by day as well. One due to sleep looks for cover for a short while and
+ * then lies down where it stands.
  */
 public final class TreeShelter {
     public static boolean required(Species species) {

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "arksurvivalreturns:herd_morning",
+  "function": "arksurvivalreturns:herd_sleeps_in_the_open",
+  "max_ticks": 1200,
+  "sky_access": true,
+  "structure": "arksurvivalreturns:test_population"
+}

@@ -116,7 +116,9 @@ public final class WildlifeMind {
     private Reason reason = Reason.ROUTINE;
     private double hunger = 0.55, thirst = 0.35, fatigue = 0.15, awareness;
     private int age, memory, warning, provoked, chase, recovery, feeding;
-    private int calm, flight, wary, dry;
+    private int calm, flight, wary, dry, digest;
+    /** The body takes the meat from a carcass and tells the mind what it swallowed. */
+    private boolean bodyFeeds;
     private final Personality who;
     /** The option being carried out; null when nothing holds the animal to what it was doing. */
     private Option option;
@@ -163,6 +165,36 @@ public final class WildlifeMind {
         option = null;
     }
     public void ate() { option = null; hunger = 0.05; feeding = BrainTuning.MEAL_TICKS; memory = 0; awareness = 0; provoked = 0; }
+    /** From now on a carcass fills this animal only by what {@link #swallow} is told. */
+    public void feedFromBody() { bodyFeeds = true; }
+    /** A kill that leaves a carcass: the fight is over and nothing is eaten yet. */
+    public void killed() { option = null; memory = 0; awareness = 0; warning = 0; provoked = 0; chase = 0; }
+    /** At a carcass: stays at its meal for so long unless something urgent takes it away. */
+    public void dine(int ticks) { killed(); feeding = ticks; }
+    /** Meat taken from a carcass, as a share of a full belly. */
+    public void swallow(double share) { hunger = clamp(hunger - share); }
+    /**
+     * The meal is over or was broken off.
+     *
+     * @param rest ticks it then lies up nearby; 0 when the meal was broken off
+     */
+    public void leaveTable(int rest) {
+        feeding = 0; digest = rest;
+        if (option == Option.EAT_CARCASS) option = null;
+        if (rest > 0) calm = 0;
+    }
+    public int digesting() { return digest; }
+    /**
+     * Needs move on at half rate without a decision, for a body too far from every player to sense anything.
+     *
+     * @param shown what the body shows: sleeping, grazing and drinking still do their work
+     */
+    public void pass(int ticks, BehaviorState shown) {
+        hunger = clamp(hunger + ticks / (predator ? 24000.0 : 48000.0) - (shown == BehaviorState.FORAGE ? ticks / 1600.0 : 0));
+        thirst = clamp(thirst + ticks / 36000.0 - (shown == BehaviorState.DRINK ? ticks / 240.0 : 0));
+        fatigue = clamp(fatigue + (shown.sleeping() ? -ticks / 1000.0 : ticks / 60000.0));
+        digest = Math.max(0, digest - ticks);
+    }
     /** Water-bound bodies never thirst: they live in what they would drink. */
     public void quench() { thirst = 0; }
     /**
@@ -232,6 +264,7 @@ public final class WildlifeMind {
         feeding = Math.max(0, feeding - ticks);
         calm = Math.max(0, calm - ticks);
         dry = Math.max(0, dry - ticks);
+        digest = Math.max(0, digest - ticks);
         var activity = routine.enabled ? routine.activity : DailySchedule.Activity.ROAM;
         // A new hour is a new occasion: what the animal was passing the time with no longer holds it.
         if (activity != hour && option != null && option.rank() == 0) option = null;
@@ -326,7 +359,7 @@ public final class WildlifeMind {
         boolean lying = state == BehaviorState.REST;
         boolean mayRest = routine.safeToSleep && (!routine.enabled || calm == 0 || lying) && !starving;
         if (mayRest && (group != null ? group.state == BehaviorState.REST || fatigue >= 0.95
-                : fatigue >= BrainTuning.REST_START || activity == DailySchedule.Activity.REST || herd == HerdMind.Activity.REST
+                : digest > 0 || fatigue >= BrainTuning.REST_START || activity == DailySchedule.Activity.REST || herd == HerdMind.Activity.REST
                 || (!routine.enabled && o.night != nocturnal && fatigue >= 0.2)
                 || (lying && fatigue > BrainTuning.REST_STOP)))
             offer(board, Option.REST, Scoring.rest(fatigue, wish), Reason.TIRED);
@@ -370,7 +403,7 @@ public final class WildlifeMind {
         reason = chosen.reason;
         if (chosen.state != state) { state = chosen.state; age = 0; }
         if (group == null && state == BehaviorState.FORAGE) hunger = clamp(hunger - ticks / 1200.0);
-        if (state == BehaviorState.FEED && o.carcass > 0 && feeding == 0) hunger = clamp(hunger - ticks / 300.0);
+        if (state == BehaviorState.FEED && !bodyFeeds && o.carcass > 0 && feeding == 0) hunger = clamp(hunger - ticks / 300.0);
         if (state == BehaviorState.DRINK) thirst = clamp(thirst - ticks / 240.0);
         if (state.sleeping()) fatigue = clamp(fatigue - ticks / 1000.0);
         return state;

@@ -37,6 +37,10 @@ public final class ArkGameTests {
         FUNCTIONS.register("first_hour", () -> FirstHourGameTests::firstHour);
         FUNCTIONS.register("first_hour_catches", () -> FirstHourGameTests::catchesFaults);
         FUNCTIONS.register("audit_tribe_map", () -> AuditGameTests::tribeMap);
+        FUNCTIONS.register("herd_hunt_by_day", () -> HerdGameTests::huntByDay);
+        FUNCTIONS.register("herd_to_water", () -> HerdGameTests::herdToWater);
+        FUNCTIONS.register("herd_eats_carcass", () -> HerdGameTests::eatsCarcass);
+        FUNCTIONS.register("herd_sleeps_in_the_open", () -> HerdGameTests::sleepsInTheOpen);
         FUNCTIONS.register("carcass_kill", () -> CarcassGameTests::kill);
         FUNCTIONS.register("carcass_eating", () -> CarcassGameTests::eating);
         FUNCTIONS.register("carcass_loot", () -> CarcassGameTests::loot);

@@ -6,6 +6,11 @@ import java.util.UUID;
 import dev.nez.arksurvivalreturns.Config;
 import dev.nez.arksurvivalreturns.feature.behavior.BehaviorAction;
 import dev.nez.arksurvivalreturns.feature.behavior.BehaviorState;
+import dev.nez.arksurvivalreturns.feature.behavior.DailySchedule;
+import dev.nez.arksurvivalreturns.feature.behavior.HerdBoard;
+import dev.nez.arksurvivalreturns.feature.behavior.Meal;
+import dev.nez.arksurvivalreturns.feature.behavior.brain.Personality;
+import dev.nez.arksurvivalreturns.feature.behavior.brain.Stamina;
 import dev.nez.arksurvivalreturns.feature.behavior.Desync;
 import dev.nez.arksurvivalreturns.feature.behavior.WildlifeController;
 import dev.nez.arksurvivalreturns.feature.behavior.WildlifeMind;
@@ -47,13 +52,17 @@ public final class AquaticGoal extends WildlifeController {
     private int herdThreatTicks, alarmTicks, corneredTicks, failedPaths, damageStamp = -1;
     private long nextRoutine, nextAlarm;
     private int hoverTicks;
+    private Stamina stamina;
+    private final Meal meal = new Meal();
+    private HerdBoard.Group group;
 
     public AquaticGoal(CreatureEntity mob) { super(mob); setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
 
     @Override public WildlifeMind mind() {
         if (mind == null) {
-            mind = new WildlifeMind(mob.species().predator, mob.species().timid(), true);
             long variation = mob.getUUID().getLeastSignificantBits();
+            mind = new WildlifeMind(mob.species().predator, mob.species().timid(), true, Personality.of(variation));
+            mind.feedFromBody();
             mind.restoreNeeds(0.4 + (variation & 255) / 1024.0, 0.15 + ((variation >>> 8) & 255) / 512.0,
                     0.05 + ((variation >>> 16) & 255) / 1024.0);
         }
@@ -81,6 +90,7 @@ public final class AquaticGoal extends WildlifeController {
     /** Tier 2: slow cruise legs inside the column with hover pauses; no senses, needs frozen. */
     private void cruise(ServerLevel world) {
         mob.setTarget(null);
+        if (Math.floorMod(mob.tickCount + mob.getId(), 100) == 0) { mind().pass(100, mob.behavior()); stamina().tick(false, 100); }
         if (hoverTicks > 0) {
             hoverTicks--;
             mob.setDeltaMovement(mob.getDeltaMovement().scale(0.8));
@@ -122,6 +132,11 @@ public final class AquaticGoal extends WildlifeController {
         corneredTicks = Math.max(0, corneredTicks - 10);
         mob.setNightActive(night && mob.species().predator);
         home();
+        var hour = cycle ? DailySchedule.activity(world.getDefaultClockTime(), mob.getUUID().getLeastSignificantBits(), mob.species().predator,
+                Config.NIGHT_START.get(), Config.NIGHT_END.get(), Config.NIGHT_TRANSITION.get(), Config.DAY_SLEEP.get()) : DailySchedule.Activity.ROAM;
+        group = HerdBoard.of(mob, null, hour);
+        stamina().tick((brain.state() == BehaviorState.HUNT || brain.state() == BehaviorState.FLEE) && mob.getDeltaMovement().lengthSqr() > 0.002, 10);
+        meal.look(world, mob, brain);
         if (preyHerd != null) {
             var herd = world.getEntitiesOfClass(CreatureEntity.class, mob.getBoundingBox().inflate(96),
                     c -> c.isAlive() && c.packId().equals(preyHerd));
@@ -152,10 +167,17 @@ public final class AquaticGoal extends WildlifeController {
         LivingEntity sensed = null;
         double best = 0;
         for (var candidate : candidates) {
+            // At a meal or on the way to one, other prey is none of its business.
+            if (meal.target() != null && candidate != attacker && !(candidate instanceof Player) && prey(candidate)) continue;
             var check = WildlifeSenses.detect(mob, candidate, candidate == provoker);
             double score = check.strength() / (1 + mob.distanceTo(candidate) / 32.0) + (candidate == focus && check.strength() > 0 ? 0.15 : 0);
             if (t != null) t.scored(candidate, check, score);
             if (score > best) { best = score; sensed = candidate; detection = check; }
+        }
+        var quarry = group.quarry(world);
+        if (quarry != null && meal.target() == null && prey(quarry) && quarry.isInWater() && mob.distanceTo(quarry) <= 48
+                && (sensed == null || prey(sensed))) {
+            sensed = quarry; detection = new WildlifeSenses.Detection(true, 1);
         }
         if (attacked) {
             sensed = attacker; detection = WildlifeSenses.detect(mob, attacker, true);
@@ -183,11 +205,16 @@ public final class AquaticGoal extends WildlifeController {
         BehaviorState before = brain.state();
         brain.quench();
         var routine = new WildlifeMind.Routine(true, night, false, true, danger, false,
-                corneredTicks > 0, Config.SLEEP_CALM.get(), Config.NIGHT_HUNGER.get(), false);
+                corneredTicks > 0, Config.SLEEP_CALM.get(), Config.NIGHT_HUNGER.get(), false, hour,
+                cycle ? DailySchedule.huntFactor(world.getDefaultClockTime(), Config.NIGHT_START.get(), Config.NIGHT_END.get()) : Double.NaN);
+        boolean huntable = visible && prey(sensed) && meal.target() == null;
         // Nothing can be done to a player on a peaceful world: an animal one of them strikes swims off.
-        var observation = new WildlifeMind.Observation(signal, visible, visible && prey(sensed), intruding, attacked,
-                peaceful && sensed instanceof Player, far, false, false, night, mob.getHealth() / mob.getMaxHealth());
-        var state = brain.step(observation, 10, routine, null);
+        var observation = new WildlifeMind.Observation(signal, visible, huntable, intruding, attacked,
+                peaceful && sensed instanceof Player, far, false, false, night, mob.getHealth() / mob.getMaxHealth(), true,
+                huntable ? Meal.worth(mob, sensed) : 0.5, meal.value(), stamina().value(), sensed instanceof Player,
+                sensed == null ? Double.MAX_VALUE : WildlifeSenses.bodyDistance(mob, sensed));
+        var state = brain.step(observation, 10, routine, group.plan, mob.getUUID());
+        if (state == BehaviorState.HUNT && huntable) group.hunt(world, sensed);
         if (t != null) t.step(before, state, brain, observation, routine, false, false);
         if (!brain.remembers()) { lastKnown = null; focus = null; }
         mob.setBehavior(state);
@@ -223,7 +250,17 @@ public final class AquaticGoal extends WildlifeController {
                 if (t != null) t.branch("strike");
             } else {
                 if (t != null) t.branch("chase");
-                swimTo(world, sensed.position(), 1.0);
+                swimTo(world, sensed.position(), stamina().value() < 0.1 ? 0.65 : 1.0);
+            }
+        } else if (state == BehaviorState.FEED && meal.target() != null) {
+            var body = meal.target();
+            if (meal.atTable(mob)) {
+                mob.setDeltaMovement(mob.getDeltaMovement().scale(0.6));
+                mob.getLookControl().setLookAt(body.getX(), body.getY(0.5), body.getZ(), 20, 20);
+                meal.eat(mob, brain);
+            } else {
+                mob.setAction(BehaviorAction.WALK);
+                swimTo(world, body.position(), 0.7);
             }
         } else switch (state) {
             case INVESTIGATE -> { if (lastKnown != null) swimTo(world, lastKnown, 0.7); }
@@ -237,17 +274,25 @@ public final class AquaticGoal extends WildlifeController {
                         if (failedPaths >= 3) corneredTicks = 100;
                         point = Vec3.atCenterOf(home());
                     } else failedPaths = 0;
-                    swimTo(world, point, 1.0);
+                    swimTo(world, point, stamina().value() < 0.1 ? 0.65 : 1.0);
                 }
             }
             case RETURN_HOME -> swimTo(world, Vec3.atBottomCenterOf(home()).add(0, -1, 0), 0.8);
             case REST -> mob.setDeltaMovement(mob.getDeltaMovement().scale(0.6));
             default -> roam(world);
         }
+        meal.settle(mob, brain, state);
         if (t != null) t.commit();
     }
+    private Stamina stamina() {
+        if (stamina == null) stamina = new Stamina(mob.species().predator);
+        return stamina;
+    }
     /** A landed strike that killed the target satisfies the predator exactly like the old instant hit did. */
-    @Override public void onStrikeKill() { mind().ate(); focus = null; mob.setTarget(null); }
+    @Override public void onStrikeKill() {
+        if (Meal.justKilled(mob)) mind().killed(); else mind().ate();
+        focus = null; mob.setTarget(null);
+    }
     private boolean prey(LivingEntity other) {
         if (other == null || !mob.species().predator) return false;
         if (other instanceof Player) return true;
@@ -312,6 +357,9 @@ public final class AquaticGoal extends WildlifeController {
         if (corneredTicks > 0) row.put("cornered_t", corneredTicks);
         if (alarmTicks > 0) row.put("alarm_t", alarmTicks);
         if (hoverTicks > 0) row.put("hover", hoverTicks);
+        if (stamina != null) row.put("stamina", (float) stamina.value());
+        if (group != null) row.put("herd", group.plan.activity());
+        if (meal.target() != null) row.put("carcass", SessionRecorder.sid(meal.target())).flag("eating", meal.eating());
         if (nextRoutine > mob.tickCount) row.put("routine_in", (int) (nextRoutine - mob.tickCount));
     }
     @Override public void save(ValueOutput out) {
@@ -331,6 +379,7 @@ public final class AquaticGoal extends WildlifeController {
         mind().restoreCalm(in.getIntOr("WildSleepCalm", 0));
         focus = null; lastKnown = null; destination = null;
         herdThreat = null; herdThreatTicks = 0;
+        stamina = null; group = null; meal.clear();
         try { preyHerd = UUID.fromString(in.getStringOr("WildPreyHerd", "")); }
         catch (IllegalArgumentException ignored) { preyHerd = null; }
     }

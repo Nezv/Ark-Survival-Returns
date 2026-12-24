@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "arksurvivalreturns:herd_day",
+  "function": "arksurvivalreturns:herd_to_water",
+  "max_ticks": 1200,
+  "sky_access": true,
+  "structure": "arksurvivalreturns:test_population"
+}

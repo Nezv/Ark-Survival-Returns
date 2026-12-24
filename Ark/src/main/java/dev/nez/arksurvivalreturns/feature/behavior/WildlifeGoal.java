@@ -3,6 +3,12 @@ package dev.nez.arksurvivalreturns.feature.behavior;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.SplittableRandom;
+import dev.nez.arksurvivalreturns.feature.behavior.brain.BrainTuning;
+import dev.nez.arksurvivalreturns.feature.behavior.brain.HerdMind;
+import dev.nez.arksurvivalreturns.feature.behavior.brain.Personality;
+import dev.nez.arksurvivalreturns.feature.behavior.brain.Scoring;
+import dev.nez.arksurvivalreturns.feature.behavior.brain.Stamina;
+import dev.nez.arksurvivalreturns.feature.carcass.Carcasses;
 import dev.nez.arksurvivalreturns.Config;
 import dev.nez.arksurvivalreturns.feature.land.*;
 import dev.nez.arksurvivalreturns.feature.creature.CreatureEntity;
@@ -44,7 +50,16 @@ public final class WildlifeGoal extends WildlifeController {
     private BlockPos home, transientHome, shelterDestination;
     private long nextShelterSearch;
     private int shelterSearchIndex;
-    private static final int[] SHELTER_RADII = {8, 16, 24, 32, 48, 64, 96};
+    private static final int[] SHELTER_RADII = {8, 16, 24, 32, 48};
+    /** How long a hunter looks for cover before it lies down in the open. */
+    private static final int COVER_TICKS = 200;
+    /** When the look for cover began, or -1; and whether it has given up on cover for this sleep. */
+    private long coverSince = -1;
+    private boolean openGround;
+    private Stamina stamina;
+    private final Meal meal = new Meal();
+    /** The pack's shared plan of the moment; null before the first one. */
+    private HerdBoard.Group group;
     private Vec3 lastKnown, destination, waterDestination, pendingAlarm, facing;
     private Vec3 approach, lastPathFailure;
     /** Outcome of the last path request, as told to the session recorder. */
@@ -88,8 +103,10 @@ public final class WildlifeGoal extends WildlifeController {
     public WildlifeGoal(CreatureEntity mob) { super(mob); setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
     @Override public WildlifeMind mind() {
         if (mind == null) {
-            mind = new WildlifeMind(mob.species().predator, mob.species().timid(), mob.species() == Species.VELOCIRAPTOR);
             long variation = mob.getUUID().getLeastSignificantBits();
+            mind = new WildlifeMind(mob.species().predator, mob.species().timid(), mob.species() == Species.VELOCIRAPTOR,
+                    Personality.of(variation));
+            mind.feedFromBody();
             mind.restoreNeeds(0.4 + (variation & 255) / 1024.0, 0.15 + ((variation >>> 8) & 255) / 512.0,
                     0.05 + ((variation >>> 16) & 255) / 1024.0);
         }
@@ -219,6 +236,11 @@ public final class WildlifeGoal extends WildlifeController {
     /** Tier 2: the calm routine on the schedule alone, one decision per bout. */
     private void ambientTick() {
         if (!(mob.level() instanceof ServerLevel world)) return;
+        if (Math.floorMod(mob.tickCount + mob.getId(), 100) == 0) {
+            mind().pass(100, mob.behavior());
+            stamina().tick(false, 100);
+            group = HerdBoard.of(mob, null, activity(world));
+        }
         if (plan != null && plan.step() == CalmRoutine.Step.SLEEP
                 && Math.floorMod(mob.tickCount + mob.getId(), 20) == 0
                 && (schedule(world) != DailySchedule.Phase.SLEEP || !canSleepHere(world))) plan = null;
@@ -233,8 +255,11 @@ public final class WildlifeGoal extends WildlifeController {
     private void nextAmbient(ServerLevel world) {
         var activity = activity(world);
         boolean sleepTime = activity == DailySchedule.Activity.SLEEP;
-        if (sleepTime && !canSleepHere(world)) {
-            if (TreeShelter.required(mob.species()) && seekShelter(world)) {
+        if (!sleepTime) { coverSince = -1; openGround = false; }
+        if (sleepTime && !canSleepHere(world) && TreeShelter.required(mob.species()) && !openGround) {
+            if (coverSince < 0) coverSince = world.getGameTime();
+            if (world.getGameTime() - coverSince >= COVER_TICKS) openGround = true;
+            else if (seekShelter(world)) {
                 plan = new CalmRoutine.Plan(CalmRoutine.Step.WALK, 40, 0, 0, 1);
                 planTicks = 40;
                 mob.setBehavior(BehaviorState.ROAM);
@@ -242,10 +267,20 @@ public final class WildlifeGoal extends WildlifeController {
                 mob.setNightActive(false);
                 return;
             }
-            // Nowhere to lie down: it stays up and loafs instead of standing like a statue until the hour passes.
-            sleepTime = false;
         }
-        if (sleepTime && TreeShelter.required(mob.species())) adoptShelter();
+        // Nowhere to lie down yet: it stays up and loafs instead of standing like a statue.
+        sleepTime &= canSleepHere(world);
+        if (sleepTime && TreeShelter.required(mob.species()) && !openGround) adoptShelter();
+        var herd = sleepTime || group == null ? null : group.plan.activity();
+        if (herd == HerdMind.Activity.DRINK && mind().thirst() >= WildlifeMind.HABIT_THIRST && drinkWithHerd(world)) return;
+        if (herd == HerdMind.Activity.GRAZE && closeUp(world)) {
+            plan = new CalmRoutine.Plan(CalmRoutine.Step.WALK, 100, 0, 0, 1);
+            planTicks = 100;
+            mob.setBehavior(BehaviorState.ROAM);
+            mob.setAction(BehaviorAction.WALK);
+            return;
+        }
+        if (herd == HerdMind.Activity.REST && canSleepHere(world)) activity = DailySchedule.Activity.REST;
         double leash = LandWildlife.roam(mob.species()) * 0.8;
         boolean homeward = LandWildlife.distanceSqr(mob.blockPosition(), home()) > leash * leash;
         var mode = switch (activity) {
@@ -277,6 +312,56 @@ public final class WildlifeGoal extends WildlifeController {
         mob.setBehavior(CalmRoutine.state(plan.step()));
         mob.setAction(CalmRoutine.action(plan.step()));
         mob.setNightActive(activity == DailySchedule.Activity.HUNT);
+    }
+
+    /** Far from every player a thirsty herd still walks to its water and drinks there. */
+    private boolean drinkWithHerd(ServerLevel world) {
+        boolean atWater = nearbyWater(world);
+        if (!atWater) {
+            seekWater(world);
+            if (!travelling() && waterDestination == null) return false;
+        } else mob.getNavigation().stop();
+        plan = new CalmRoutine.Plan(atWater ? CalmRoutine.Step.STAND : CalmRoutine.Step.WALK, 60, 0, 0, 1);
+        planTicks = 60;
+        mob.setBehavior(atWater ? BehaviorState.DRINK : BehaviorState.SEEK_WATER);
+        mob.setAction(atWater ? BehaviorAction.DRINK : BehaviorAction.WALK);
+        return true;
+    }
+
+    /**
+     * Walks to this member's own place with the herd: around the grass it has chosen while it grazes, else
+     * around its leader. False when the animal is there already or cannot go.
+     */
+    private boolean closeUp(ServerLevel world) {
+        if (mob.species().solitary() || group == null) return false;
+        Vec3 anchor;
+        if (group.plan.activity() == HerdMind.Activity.GRAZE && group.ground != null) anchor = Vec3.atBottomCenterOf(group.ground);
+        else {
+            var leader = leader(64);
+            if (leader == null) return false;
+            anchor = leader.position();
+        }
+        double apart = mob.species().cohesionDistance();
+        if (mob.position().distanceToSqr(anchor) <= apart * apart) return false;
+        return move(world, slot(anchor), Math.min(1, mob.wanderModifier() * 1.15));
+    }
+
+    /** The leader picks where the herd grazes next, a new place every two minutes. */
+    private void chooseGround(ServerLevel world) {
+        if (mob.species().solitary() || mob.species().predator || group.leader != mob) return;
+        if (group.plan.activity() != HerdMind.Activity.GRAZE) { group.ground = null; return; }
+        if (group.ground != null && world.getGameTime() - group.groundSince < 2400) return;
+        var random = routineRandom();
+        double range = LandWildlife.roam(mob.species()) * 0.8;
+        for (int attempt = 0; attempt < 6; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2, far = 16 + random.nextInt(17);
+            var ground = SpawnRules.surface(world, Mth.floor(mob.getX() + Math.cos(angle) * far), Mth.floor(mob.getZ() + Math.sin(angle) * far));
+            if (ground == null || !standable(world, ground, 8) || LandWildlife.distanceSqr(ground, home()) > range * range
+                    || !LandWildlife.forage(world, mob.species(), ground)) continue;
+            group.ground = ground;
+            group.groundSince = world.getGameTime();
+            return;
+        }
     }
 
     /**
@@ -313,14 +398,10 @@ public final class WildlifeGoal extends WildlifeController {
      */
     private void calm(ServerLevel world, CalmRoutine.Mode mode) {
         // A herd keeps together: a member left behind closes up before anything else.
-        if (!mob.species().solitary()) {
-            var leader = leader(64);
-            if (leader != null && mob.distanceTo(leader) > mob.species().cohesionDistance()) {
-                if (trace != null) trace.branch("follow_leader");
-                plan = null;
-                move(world, slot(leader), Math.min(1, mob.wanderModifier() * 1.15));
-                return;
-            }
+        if (closeUp(world)) {
+            if (trace != null) trace.branch("follow_leader");
+            plan = null;
+            return;
         }
         if (plan != null && plan.step().travels()) {
             // Still on the way: a walk ends where it was going, or when it has taken too long.
@@ -353,14 +434,18 @@ public final class WildlifeGoal extends WildlifeController {
         if (Math.floorMod(mob.tickCount + mob.getId(), 100) != 0) return;
         if (!mob.getNavigation().isDone()) mob.getNavigation().stop();
         if (!(mob.level() instanceof ServerLevel world) || !mob.posedWhenDormant()) return;
-        boolean asleep = schedule(world) == DailySchedule.Phase.SLEEP && canSleepHere(world);
+        // Nothing moves out here, so cover is not looked for.
+        boolean asleep = schedule(world) == DailySchedule.Phase.SLEEP && groundToLieOn();
         mob.setBehavior(asleep ? BehaviorState.SLEEP : BehaviorState.ROAM);
         mob.setAction(asleep ? BehaviorAction.SLEEP : BehaviorAction.IDLE);
     }
 
+    private boolean groundToLieOn() {
+        return mob.onGround() && !mob.isInWater() && !mob.isInLava() && !mob.isOnFire();
+    }
+
     private boolean canSleepHere(ServerLevel world) {
-        return mob.onGround() && !mob.isInWater() && !mob.isInLava() && !mob.isOnFire()
-                && TreeShelter.sheltered(world, mob.species(), mob.blockPosition());
+        return groundToLieOn() && (openGround || TreeShelter.sheltered(world, mob.species(), mob.blockPosition()));
     }
 
     private void adoptShelter() {
@@ -436,6 +521,11 @@ public final class WildlifeGoal extends WildlifeController {
                 c -> c != mob && c.isAlive() && !c.isTamed() && c.packId().equals(mob.packId()));
         boolean cycle = WildlifeSenses.hasNightCycle(mob), night = cycle && WildlifeSenses.night(mob);
         boolean quietRoutine = cycle && (mob.species().predator ? !night : night);
+        var hour = cycle ? activity(world) : DailySchedule.Activity.ROAM;
+        group = HerdBoard.of(mob, packCache, hour);
+        chooseGround(world);
+        stamina().tick((brain.state() == BehaviorState.HUNT || brain.state() == BehaviorState.FLEE) && travelling(), 10);
+        meal.look(world, mob, brain);
         corneredTicks = Math.max(0, corneredTicks - 10);
         mob.setNightActive(night && mob.species().predator);
         home();
@@ -481,6 +571,12 @@ public final class WildlifeGoal extends WildlifeController {
             double score = check.strength() / (1 + mob.distanceTo(candidate) / 32.0) + (candidate == focus && check.strength() > 0 ? 0.15 : 0);
             if (t != null) t.scored(candidate, check, score);
             if (score > best) { best = score; sensed = candidate; detection = check; }
+        }
+        // The pack goes for one target: what one of them hunts, the others that would hunt it know of.
+        var quarry = group.quarry(world);
+        if (quarry != null && meal.target() == null && prey(quarry) && mob.distanceTo(quarry) <= 64
+                && (sensed == null || prey(sensed)) && hungryFor(world, quarry)) {
+            sensed = quarry; detection = new WildlifeSenses.Detection(true, 1);
         }
         if (attacked) {
             sensed = attacker; detection = WildlifeSenses.detect(mob, attacker, true);
@@ -533,23 +629,31 @@ public final class WildlifeGoal extends WildlifeController {
         // A hunter keeps clear of a herd that stands together, and backs off from one when it is hurt. One that
         // the herd is already striking answers the blows first.
         if (mob.species().predator && guardedPrey && (mob.getHealth() < mob.getMaxHealth() * 0.45
-                || !attacked && brain.provoked() == 0 && mob.distanceTo(sensed) < mob.getBbWidth() + 8)) intimidating = true;
+                || !attacked && brain.provoked() == 0 && brain.hunger() < BrainTuning.HUNT_WISH_START
+                && mob.distanceTo(sensed) < mob.getBbWidth() + 8)) intimidating = true;
         // Nothing can be done to a player on a peaceful world: an animal one of them strikes runs.
         boolean harmless = peaceful && sensed instanceof Player;
         if (harmless) intimidating = true;
         BehaviorState before = brain.state();
         boolean shelterRequired = TreeShelter.required(mob.species());
-        boolean sheltered = !shelterRequired || TreeShelter.sheltered(world, mob.species(), mob.blockPosition());
+        boolean covered = !shelterRequired || TreeShelter.sheltered(world, mob.species(), mob.blockPosition());
         boolean shelterWanted = shelterRequired && (schedule(world) == DailySchedule.Phase.SLEEP
                 || brain.fatigue() >= 0.7 || before.sleeping());
+        if (!shelterWanted) { coverSince = -1; openGround = false; }
+        else if (covered) adoptShelter();
+        else if (!openGround) {
+            if (coverSince < 0) coverSince = world.getGameTime();
+            else if (world.getGameTime() - coverSince >= COVER_TICKS) { openGround = true; brain.restoreCalm(0); }
+        }
+        // A meal and the rest after it need no cover: the hunter stays by its kill.
+        boolean sheltered = covered || openGround || meal.eating() || brain.digesting() > 0;
         boolean seekingShelter = shelterWanted && !sheltered;
-        if (shelterWanted && sheltered) adoptShelter();
         // The bank an animal has chosen may lie past its range: it goes, drinks and walks home afterwards.
         boolean watering = before == BehaviorState.DRINK || before == BehaviorState.SEEK_WATER && waterDestination != null;
         boolean far = !seekingShelter && !watering && LandWildlife.distanceSqr(mob.blockPosition(), home()) > territoryRadius() * territoryRadius();
         if (brain.recovery() > 0 && arrived(Vec3.atBottomCenterOf(home()))) brain.arrivedHome();
         // Terrain probes are only useful when the mind can act on them; other states skip the block sweep.
-        var activity = cycle ? activity(world) : DailySchedule.Activity.ROAM;
+        var activity = hour;
         boolean needsWater = brain.wantsWater(activity) || before == BehaviorState.DRINK;
         boolean needsForage = brain.wantsForage(activity) || !mob.species().predator && before == BehaviorState.FORAGE;
         // The body stops within a step of the bank it chose, and the bank is where the reach was checked:
@@ -559,7 +663,8 @@ public final class WildlifeGoal extends WildlifeController {
         // A grazer that steps onto a bare block has not left its feeding ground: the ground beside it counts.
         boolean forage = needsForage && (LandWildlife.forage(world, mob.species(), mob.blockPosition())
                 || before == BehaviorState.FORAGE && forageBeside(world));
-        boolean huntable = visible && prey(sensed) && (!guardedPrey || sensed.getHealth() < sensed.getMaxHealth() * 0.35);
+        // Meat already lying there is eaten before anything new is killed; how hard a catch it is goes into its worth.
+        boolean huntable = visible && prey(sensed) && meal.target() == null;
         boolean danger = attacked || herdThreat != null || alarmTicks > 0 && alarmFlight
                 || cycle && night && !mob.species().predator && intruding
                 || visible && sensed instanceof net.minecraft.world.entity.Mob enemy && enemy.getTarget() == mob
@@ -583,11 +688,15 @@ public final class WildlifeGoal extends WildlifeController {
         }
         var routine = cycle ? new WildlifeMind.Routine(true, night, schedule(world) == DailySchedule.Phase.SLEEP, safeSleep,
                 danger, defended, cornered,
-                Config.SLEEP_CALM.get(), Config.NIGHT_HUNGER.get(), regroupDestination != null, activity) : new WildlifeMind.Routine(false, false, false,
+                Config.SLEEP_CALM.get(), Config.NIGHT_HUNGER.get(), regroupDestination != null, activity,
+                DailySchedule.huntFactor(world.getDefaultClockTime(), Config.NIGHT_START.get(), Config.NIGHT_END.get())) : new WildlifeMind.Routine(false, false, false,
                         sheltered, false, false, cornered, 0, 1);
         var observation = new WildlifeMind.Observation(signal, visible, huntable, intruding, attacked,
-                intimidating, far, water, forage, !world.isBrightOutside(), mob.getHealth() / mob.getMaxHealth(), pressing);
-        var state = brain.step(observation, 10, routine, null);
+                intimidating, far, water, forage, !world.isBrightOutside(), mob.getHealth() / mob.getMaxHealth(), pressing,
+                huntable ? Meal.worth(mob, sensed) : 0.5, meal.value(), stamina().value(), sensed instanceof Player,
+                sensed == null ? Double.MAX_VALUE : WildlifeSenses.bodyDistance(mob, sensed));
+        var state = brain.step(observation, 10, routine, group.plan, mob.getUUID());
+        if (state == BehaviorState.HUNT && huntable) group.hunt(world, sensed);
         if (t != null) t.step(before, state, brain, observation, routine, guardedPrey, interrupted);
         interrupted = false;
         // The point is kept while the animal still watches it or walks to it.
@@ -627,6 +736,7 @@ public final class WildlifeGoal extends WildlifeController {
                 move(world, sensed.position(), dance.action() == BehaviorAction.STALK ? mob.wanderModifier() * 0.6 : chaseModifier());
             }
         } else if (holding) { mob.getNavigation().stop(); approach = null; }
+        else if (state == BehaviorState.FEED && meal.target() != null) feed(world, brain);
         else if (!canNavigate()) routed("airborne_deferred", destination, true);
         else switch (state) {
             case INVESTIGATE -> { if (lastKnown != null) move(world, lastKnown, mob.wanderModifier()); }
@@ -658,17 +768,39 @@ public final class WildlifeGoal extends WildlifeController {
         var cue = dance.takeCue();
         if (cue != null) mob.playCue(cue);
         else if (state != before && before.sleeping() && !state.sleeping()) mob.playCue(BehaviorAction.Cue.WAKE);
-        mob.setAction(dance.action());
+        // On the way to a carcass it walks; the meal starts at the body.
+        boolean toCarcass = state == BehaviorState.FEED && meal.target() != null && !meal.eating();
+        mob.setAction(toCarcass && !holding ? BehaviorAction.WALK : dance.action());
+        meal.settle(mob, brain, state);
+    }
+    /** Walks to the carcass, then faces it and eats; mates that want to share come to the same body. */
+    private void feed(ServerLevel world, WildlifeMind brain) {
+        var body = meal.target();
+        if (trace != null) trace.branch("feed");
+        if (meal.atTable(mob)) {
+            mob.getNavigation().stop(); approach = null; destination = null;
+            facing = body.position();
+            turnToward(yawTo(facing), false);
+            meal.eat(mob, brain);
+        } else if (!move(world, body.position(), Math.min(1, mob.wanderModifier() * 1.3)) && failedPaths >= 3) meal.outOfReach(mob);
     }
     /** A landed strike that killed the target satisfies the predator exactly like the old instant hit did. */
     @Override public void onStrikeKill() {
         var before = mind().state();
-        mind().ate(); focus = null; mob.setTarget(null); mob.getNavigation().stop();
+        focus = null; mob.setTarget(null); mob.getNavigation().stop();
+        // A wild kill lies there as a carcass and is eaten from it; anything else is eaten on the spot.
+        if (Meal.justKilled(mob)) { mind().killed(); return; }
+        mind().ate();
         choreo().enter(before, BehaviorState.FEED, false);
+    }
+    private Stamina stamina() {
+        if (stamina == null) stamina = new Stamina(mob.species().predator);
+        return stamina;
     }
     /** Full pursuit and escape speed, varied a little per individual so a pack spreads out. */
     private double chaseModifier() {
-        return Math.clamp(Desync.speedFactor(mob.getUUID().getLeastSignificantBits()), 0.92, 1.05);
+        double own = Math.clamp(Desync.speedFactor(mob.getUUID().getLeastSignificantBits()), 0.92, 1.05);
+        return stamina().value() < 0.1 ? own * 0.65 : own;
     }
     /**
      * Escape heading: away from the threat, bent by this animal's own angle for this alarm, and pushed off the
@@ -707,6 +839,9 @@ public final class WildlifeGoal extends WildlifeController {
         return allowed;
     }
     private boolean routineAllows(LivingEntity candidate, boolean quietRoutine, LivingEntity recentAttacker) {
+        // A hunter senses its prey at any hour; only one asleep and short of starving lets it pass.
+        if (mob.species().predator && !(candidate instanceof Player) && (!mind().state().sleeping() || mind().hunger() >= BrainTuning.STARVING))
+            return true;
         if (!quietRoutine || candidate == recentAttacker || candidate == herdThreat || mind().state().combat()
                 || candidate instanceof net.minecraft.world.entity.Mob enemy && enemy.getTarget() == mob) return true;
         if (candidate instanceof Player) return WildlifeSenses.bodyDistance(mob, candidate) <= Config.WAKE_DISTANCE.get();
@@ -716,7 +851,8 @@ public final class WildlifeGoal extends WildlifeController {
         // A hunter sizes up a player from as far as it sees; a grazer minds one only inside its watching distance.
         if (other instanceof Player) return mob.species().predator || WildlifeSenses.bodyDistance(mob, other) < flightDistance(other) * 2;
         if (other instanceof CreatureEntity c && c.packId().equals(mob.packId())) return false;
-        return prey(other) || (other instanceof CreatureEntity c && c.species().predator && noticeable(c)
+        // At a meal or on the way to one, other prey is none of its business.
+        return prey(other) && meal.target() == null || (other instanceof CreatureEntity c && c.species().predator && noticeable(c)
                 && (mob.species().herd() || c.getBbWidth() > mob.getBbWidth() * 1.4
                     || WildlifeSenses.night(mob) && !mob.species().predator && (c.getBbWidth() * 1.3 >= mob.getBbWidth() || c.getTarget() == mob)));
     }
@@ -788,22 +924,31 @@ public final class WildlifeGoal extends WildlifeController {
         if (other instanceof CreatureEntity c) return !c.species().predator && c.species() != mob.species() && c.getBbWidth() <= mob.getBbWidth() * 1.3;
         return other instanceof Animal && other.getBbWidth() <= mob.getBbWidth() * 1.3;
     }
+    /** Whether this animal would take up a hunt of that prey now. */
+    private boolean hungryFor(ServerLevel world, LivingEntity prey) {
+        double worth = Meal.worth(mob, prey), hunger = mind().hunger();
+        double factor = WildlifeSenses.hasNightCycle(mob)
+                ? DailySchedule.huntFactor(world.getDefaultClockTime(), Config.NIGHT_START.get(), Config.NIGHT_END.get()) : 1;
+        return Scoring.wantsHunt(hunger, Scoring.huntWish(hunger, factor, worth, mind().personality()), worth, prey instanceof Player, false);
+    }
     /** Distance-filtered view of the one pack scan taken at the start of this decision. */
     private java.util.List<CreatureEntity> packWithin(double radius) {
         if (packCache == null || packCache.isEmpty()) return java.util.List.of();
         var box = mob.getBoundingBox().inflate(radius);
         return packCache.stream().filter(c -> box.intersects(c.getBoundingBox())).toList();
     }
+    /** The herd's leader, when that is another animal within the radius. */
     private CreatureEntity leader(double radius) {
-        return packWithin(radius).stream().filter(c -> c.getId() < mob.getId())
-                .min(Comparator.comparingInt(CreatureEntity::getId)).orElse(null);
+        var leader = group == null ? null : group.leader;
+        return leader == null || leader == mob || !leader.isAlive() || leader.distanceTo(mob) > radius ? null : leader;
     }
     /** This member's own place around the leader, so a group spreads out instead of converging on one block. */
-    private Vec3 slot(CreatureEntity leader) {
+    private Vec3 slot(CreatureEntity leader) { return slot(leader.position()); }
+    private Vec3 slot(Vec3 anchor) {
         long seed = mob.getUUID().getLeastSignificantBits();
         double angle = Desync.formationAngle(seed);
         double radius = Desync.formationRadius(seed, mob.species().cohesionDistance(), mob.getBbWidth());
-        return leader.position().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+        return anchor.add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
     }
     private double territoryRadius() { return LandWildlife.leash(mob.species()); }
     /** Whether grazing ground lies a couple of blocks from the body in any of the four directions. */
@@ -974,6 +1119,13 @@ public final class WildlifeGoal extends WildlifeController {
         if (!stroll(world, plan, homeward)) plan = null;
     }
     private void seekWater(ServerLevel world) {
+        // The herd walks to the water one of them found, each to its own side of it, and looks for its bank there.
+        var shared = group == null || mob.species().solitary() ? null : group.water(world);
+        if (waterDestination == null && shared != null) {
+            Vec3 point = Vec3.atBottomCenterOf(shared);
+            double near = 6 + mob.getBbWidth();
+            if (mob.position().distanceToSqr(point) > near * near && move(world, slot(point), mob.wanderModifier())) return;
+        }
         if (waterDestination != null) {
             if (waterAt(world, waterDestination) && toBank(world, waterDestination)) return;
             waterDestination = null;
@@ -1006,7 +1158,11 @@ public final class WildlifeGoal extends WildlifeController {
                         || !world.noCollision(mob, box, true)) continue;
                 Vec3 bank = Vec3.atBottomCenterOf(pos);
                 if (!waterAt(world, bank)) continue;
-                if (toBank(world, bank)) { waterDestination = bank; drySweeps = 0; return; }
+                if (toBank(world, bank)) {
+                    waterDestination = bank; drySweeps = 0;
+                    if (group != null) group.water(world, pos);
+                    return;
+                }
                 // A path search is the costly part: one bank per water column, a few per pass, and a sweep that
                 // has failed sixteen times is over, so a pond nobody can reach does not take the path budget.
                 attempts++;
@@ -1042,6 +1198,13 @@ public final class WildlifeGoal extends WildlifeController {
         if (waterSearchOrigin != null) row.put("water_scan", waterSearchIndex);
         if (approach != null) row.xyz("approach", approach.x, approach.y, approach.z);
         row.flag("trample", mob.tramplesTrees());
+        if (stamina != null) row.put("stamina", (float) stamina.value());
+        if (group != null) {
+            row.put("herd", group.plan.activity()).flag("sentinel", group.plan.sentinel(mob.getUUID()));
+            if (group.ground != null) row.block("herd_ground", group.ground.getX(), group.ground.getY(), group.ground.getZ());
+        }
+        if (meal.target() != null) row.put("carcass", SessionRecorder.sid(meal.target())).flag("eating", meal.eating());
+        row.flag("open_ground", openGround);
         if (herdThreat != null) row.put("herd_threat", SessionRecorder.sid(herdThreat));
         if (failedPaths > 0) row.put("fail", failedPaths);
         if (failedEscapes > 0) row.put("fail_escape", failedEscapes);
@@ -1080,6 +1243,7 @@ public final class WildlifeGoal extends WildlifeController {
         retryPathAt = 0; nextWaterSearch = 0; failedPaths = 0; lastFailureTick = Long.MIN_VALUE; waterAttempts = 0; drySweeps = 0;
         herdThreat = null; herdThreatTicks = 0; provoker = null; watched = null; watchTicks = 0;
         plan = null; lastStep = null; tier = BehaviorTier.FULL;
+        coverSince = -1; openGround = false; stamina = null; group = null; meal.clear();
         try { preyHerd = java.util.UUID.fromString(in.getStringOr("WildPreyHerd", "")); }
         catch (IllegalArgumentException ignored) { preyHerd = null; }
     }
