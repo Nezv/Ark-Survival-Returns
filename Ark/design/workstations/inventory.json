@@ -1,7 +1,7 @@
 {
   "station": "arksurvivalreturns:inventory",
   "title": "Inventory",
-  "about": "P14 design data (see armoury.json). The player's own crafting: the inventory has no 2x2 grid any more, and its Craft button opens this graph anywhere, a bench without a block. It holds the field crafts made before any bench: knapping, the first tools, fire, bandages, planks and the Working Station itself. Bench work holds every small grid recipe whose bench has no screen yet (the Primitive Forge, the Mechanical Press, the Stonecutter, the Campfire): tools/workstation_plan.py fills its groups from the plan at their future bench's level, and each recipe leaves for its bench once that bench is built.",
+  "about": "P14 design data (see armoury.json). The player's own crafting: the inventory has no 2x2 grid any more, and its Craft button opens this graph anywhere, a bench without a block. It holds the field crafts made before any bench: knapping, the first tools, fire, bandages, planks and the Working Station itself. Bench work holds small recipes awaiting a station screen. Larger recipes wait at the Working Station.",
   "accent": "#d9c08a",
   "sigil": "pouch",
   "well": "dots",
@@ -10,6 +10,7 @@
       "id": "rock", "title": "Rock", "icon": "arksurvivalreturns:rock", "color": "#9a9d93", "level": 0,
       "items": [
         {"item": "arksurvivalreturns:sharp_rock", "cost": {"arksurvivalreturns:rock": 2}},
+        {"item": "arksurvivalreturns:rock_pickaxe", "cost": {"arksurvivalreturns:rock": 4, "minecraft:stick": 3, "arksurvivalreturns:plant_fiber": 10}},
         {"item": "arksurvivalreturns:stone_hatchet", "cost": {"arksurvivalreturns:rock": 2, "minecraft:stick": 3, "arksurvivalreturns:plant_fiber": 8}},
         {"item": "arksurvivalreturns:flint_knife", "cost": {"arksurvivalreturns:sharp_rock": 1, "minecraft:stick": 2, "arksurvivalreturns:plant_fiber": 4}}
       ]
@@ -18,6 +19,9 @@
       "id": "fiber", "title": "Fiber and twigs", "icon": "arksurvivalreturns:plant_fiber", "color": "#8fb07f", "level": 0, "after": "rock",
       "items": [
         {"item": "arksurvivalreturns:fire_starter", "cost": {"minecraft:stick": 4, "arksurvivalreturns:plant_fiber": 6}},
+        {"item": "arksurvivalreturns:mattress", "cost": {"arksurvivalreturns:plant_fiber": 24, "minecraft:stick": 4}},
+        {"item": "arksurvivalreturns:stone_fire", "cost": {"arksurvivalreturns:rock": 8, "minecraft:stick": 6, "arksurvivalreturns:plant_fiber": 4}},
+        {"item": "minecraft:wooden_spear", "cost": {"minecraft:stick": 6, "arksurvivalreturns:plant_fiber": 8}},
         {"item": "arksurvivalreturns:fiber_bandage", "count": 2, "cost": {"arksurvivalreturns:plant_fiber": 8}}
       ]
     },

@@ -72,6 +72,15 @@
         ]},
         {"group": "mechanisms", "title": "Mechanisms", "icon": "minecraft:piston", "level": 16}
       ]
+    },
+    {
+      "id": "bench", "title": "Bench work", "icon": "minecraft:paper", "color": "#8a96a3", "level": 0, "after": "wood",
+      "items": [
+        {"group": "forge", "title": "Forge work", "icon": "minecraft:iron_nugget"},
+        {"group": "press", "title": "Press work", "icon": "minecraft:book"},
+        {"group": "mason", "title": "Mason work", "icon": "minecraft:sandstone"},
+        {"group": "kitchen", "title": "Kitchen", "icon": "minecraft:mushroom_stew"}
+      ]
     }
   ]
 }

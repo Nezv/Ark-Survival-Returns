@@ -10,6 +10,18 @@
         },
         {
           "condition": "neoforge:loot_table_id",
+          "loot_table_id": "minecraft:blocks/fern"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "minecraft:blocks/large_fern"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "minecraft:blocks/bush"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
           "loot_table_id": "minecraft:blocks/tall_grass"
         }
       ]
@@ -20,6 +32,21 @@
         {
           "block": "minecraft:short_grass",
           "condition": "minecraft:block_state_property"
+        },
+        {
+          "block": "minecraft:fern",
+          "condition": "minecraft:block_state_property"
+        },
+        {
+          "block": "minecraft:bush",
+          "condition": "minecraft:block_state_property"
+        },
+        {
+          "block": "minecraft:large_fern",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "half": "lower"
+          }
         },
         {
           "block": "minecraft:tall_grass",
@@ -36,6 +63,24 @@
         "condition": "minecraft:match_tool",
         "predicate": {
           "items": "minecraft:shears"
+        }
+      }
+    },
+    {
+      "condition": "minecraft:inverted",
+      "term": {
+        "condition": "minecraft:match_tool",
+        "predicate": {
+          "predicates": {
+            "minecraft:enchantments": [
+              {
+                "enchantments": "minecraft:silk_touch",
+                "levels": {
+                  "min": 1
+                }
+              }
+            ]
+          }
         }
       }
     }

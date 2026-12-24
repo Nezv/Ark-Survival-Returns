@@ -133,6 +133,18 @@ final class WorkstationGameTests {
         var menu = new WorkstationMenu(82, inventory, player.blockPosition(), InventoryCrafting.STATION); player.containerMenu = menu;
         player.setPos(player.getX() + 200, player.getY(), player.getZ());
         h.assertTrue(menu.stillValid(player), "The inventory's graph must stay open wherever its owner goes");
+        for (String item : java.util.List.of("arksurvivalreturns:rock_pickaxe", "minecraft:wooden_spear",
+                "arksurvivalreturns:stone_fire", "arksurvivalreturns:mattress")) {
+            var craft = WorkstationCatalog.get(menu.station).crafts().stream()
+                    .filter(c -> c.variant().item().equals(item)).findFirst().orElseThrow();
+            h.assertTrue(craft.level() == 0, item + " must be available at level zero");
+            inventory.clearContent();
+            for (var cost : craft.variant().cost().entrySet())
+                inventory.add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                        net.minecraft.resources.Identifier.parse(cost.getKey())), cost.getValue()));
+            h.assertTrue(WorkstationCrafting.craft(player, new WorkstationPayload.Craft(menu.station, item, 1,
+                    "i:" + craft.category().id() + "/" + craft.entry().family(), 0, 82)), "Pocket craft failed for " + item);
+        }
         var hatchet = WorkstationCatalog.get(InventoryCrafting.STATION).crafts().stream()
                 .filter(c -> c.variant().item().equals("arksurvivalreturns:stone_hatchet")).findFirst().orElseThrow();
         inventory.clearContent();

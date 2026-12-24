@@ -7,7 +7,7 @@
       "id": "hands", "title": "Hands", "sub": "gathered in the world", "sigil": "hand",
       "rows": [
         {"op": "pick up", "from": "Loose rock", "icon": "arksurvivalreturns:rock", "outs": [{"id": "arksurvivalreturns:rock", "loot": "arksurvivalreturns:blocks/loose_rock"}]},
-        {"op": "break", "from": "Grass", "icon": "minecraft:short_grass", "outs": [
+        {"op": "break", "from": "Grass, ferns and bushes", "icon": "minecraft:short_grass", "outs": [
           {"id": "arksurvivalreturns:plant_fiber", "loot": "arksurvivalreturns:gameplay/grass_fiber"},
           {"id": "#arksurvivalreturns:berries", "loot": "arksurvivalreturns:gameplay/grass_berries"}]},
         {"op": "harvest, ripe", "from": "Berry bush", "icon": "arksurvivalreturns:narcoberry", "outs": [
@@ -15,7 +15,7 @@
           {"id": "arksurvivalreturns:tintoberry", "loot": "arksurvivalreturns:blocks/tintoberry_bush"},
           {"id": "arksurvivalreturns:amarberry", "loot": "arksurvivalreturns:blocks/amarberry_bush"},
           {"id": "arksurvivalreturns:azulberry", "loot": "arksurvivalreturns:blocks/azulberry_bush"}]},
-        {"op": "break", "from": "Leaves", "icon": "minecraft:oak_leaves", "outs": [{"id": "minecraft:stick", "config": "leafStickChance"}]},
+        {"op": "break", "from": "Leaves", "icon": "minecraft:oak_leaves", "outs": [{"id": "minecraft:stick", "config": "leafStickChance", "axe": "axeStickChance"}]},
         {"op": "dig", "from": "Gravel", "icon": "minecraft:gravel", "outs": [{"id": "minecraft:flint", "loot": "minecraft:blocks/gravel"}]},
         {"op": "dig", "from": "Clay", "icon": "minecraft:clay", "outs": [{"id": "minecraft:clay_ball", "loot": "minecraft:blocks/clay"}]},
         {"op": "harvest", "from": "Village farm", "icon": "minecraft:carrot", "outs": [{"id": "minecraft:carrot", "val": "villages only, then planted"}]},
@@ -35,6 +35,7 @@
       "items": [
         "arksurvivalreturns:sharp_rock", "arksurvivalreturns:stone_hatchet", "arksurvivalreturns:flint_knife",
         "arksurvivalreturns:fire_starter", "arksurvivalreturns:fiber_bandage",
+        "arksurvivalreturns:rock_pickaxe", "minecraft:wooden_spear", "arksurvivalreturns:stone_fire", "arksurvivalreturns:mattress",
         {"item": "minecraft:oak_planks", "as": {"#minecraft:oak_logs": "#minecraft:logs", "minecraft:oak_planks": "#minecraft:planks"}, "val": "any wood"},
         "arksurvivalreturns:working_station"
       ]

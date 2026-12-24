@@ -74,11 +74,18 @@ public final class PrimitiveEvents {
         if (needsAxe(event.getState(), event.getEntity().getMainHandItem())) event.setNewSpeed(event.getNewSpeed() * 0.25f);
     }
 
+    public static double twigChance(ItemStack tool) {
+        if (tool.is(Items.SHEARS)) return 0;
+        return tool.is(ItemTags.AXES) ? Config.PRIMITIVE_AXE_STICKS.get() : Config.PRIMITIVE_LEAF_STICKS.get();
+    }
+
     /** Leaves broken by hand or tool (never shears) sometimes give a stick: the first handle. */
     @SubscribeEvent public static void leafSticks(BlockDropsEvent event) {
         if (!event.getState().is(BlockTags.LEAVES) || !(event.getBreaker() instanceof Player)) return;
-        if (event.getTool().is(Items.SHEARS)) return;
-        if (event.getLevel().getRandom().nextDouble() >= Config.PRIMITIVE_LEAF_STICKS.get()) return;
+        if (event.getDrops().stream()
+                .anyMatch(drop -> drop.getItem().is(event.getState().getBlock().asItem()))) return;
+        double chance = twigChance(event.getTool());
+        if (event.getLevel().getRandom().nextDouble() >= chance) return;
         var pos = event.getPos();
         event.getDrops().add(new ItemEntity(event.getLevel(), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                 new ItemStack(Items.STICK)));

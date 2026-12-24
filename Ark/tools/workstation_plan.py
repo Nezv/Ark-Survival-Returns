@@ -19,7 +19,7 @@ place where the thing is really made (see the rules). Three layers decide, the l
 
 compile_benches() turns the plan into one explicit tree per bench: what the showcase draws and, once shipped, what the
 mod's workstation data will hold. The inventory is a bench too (its own graph replaced the 2x2 grid): besides its field
-crafts it makes every small grid recipe whose bench has no screen yet (waiting()), in its Bench work groups. Run from Ark/: python tools/workstation_plan.py prints the totals and every kept
+crafts it makes small recipes awaiting screens, with larger ones at the Working Station (waiting()), in its Bench work groups. Run from Ark/: python tools/workstation_plan.py prints the totals and every kept
 recipe that no bench shows (a place its design does not have).
 """
 import json
@@ -787,8 +787,9 @@ def plan(source=None):
     designs = benches()
     decisions = load(DESIGN / 'vanilla_fates.json').get('decisions', {}) if (DESIGN / 'vanilla_fates.json').is_file() else {}
     designed = {}  # result item -> (bench, place, entry)
-    for bench, data in designs.items():
-        for where, entry in design_entries(data):
+    # A field copy does not move the original recipe out of its authored bench.
+    for bench in sorted(designs, key=lambda name: name == 'inventory'):
+        for where, entry in design_entries(designs[bench]):
             if 'item' in entry:   # a family of variants only adds recipes
                 designed.setdefault(entry['item'], (bench, where, entry))
     records = []
@@ -891,13 +892,13 @@ def place_level(bench_data, where):
 
 
 def waiting(records, designs):
-    """Small grid recipes whose bench has no screen yet. The 2x2 grid was the only place they were made, so the
-    inventory makes them (Bench work) at their future place's level until their bench is built."""
+    """Route ordinary crafts only. Cutting, smelting and fire recipes already have live stations."""
     out = []
     for r in records:
-        if r['fate'] not in ('stay', 'change') or r['special'] or not r.get('fits2') or r['bench'] not in WAITING:
+        if r['fate'] not in ('stay', 'change') or r['special'] or not r['type'].startswith('crafting') or r['bench'] not in WAITING:
             continue
-        out.append({**r, 'bench': 'inventory', 'place': 'bench/' + WAITING[r['bench']], 'by': 'rule',
+        out.append({**r, 'bench': 'inventory' if r['fits2'] else 'working_station',
+                    'place': 'bench/' + WAITING[r['bench']], 'by': 'rule',
                     'cost': r.get('newCost') or r['cost'], 'count': r.get('newCount') or r['count'],
                     'level': place_level(designs[r['bench']], r['place']) if r['bench'] in designs else 0})
     return out
@@ -995,13 +996,15 @@ def pending(records, designs, decisions):
     for bench, data in designs.items():
         for where, entry in design_entries(data):
             if 'item' in entry:
-                found.setdefault(entry['item'], (bench, entry))
+                found.setdefault(entry['item'], {})[bench] = entry
     out = []
     for r in records + designed_records(records, designs, decisions):
         if r['by'] != 'user':
             continue
         if r.get('designedAt') and r['result'] in found:
-            bench, entry = found[r['result']]
+            locations = found[r['result']]
+            bench = r['bench'] if r['bench'] in locations else r['designedAt']
+            entry = locations[bench]
             design = f'design/workstations/{bench}.json'
             if r['fate'] == 'go':
                 out.append(f"{r['id']}: take {r['result']} out of {design}")

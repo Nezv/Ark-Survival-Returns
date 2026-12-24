@@ -1,17 +1,17 @@
 {
   "station": "arksurvivalreturns:mechanical_press",
   "title": "Mechanical Press",
-  "about": "P14 design data (see armoury.json). The Mechanical Press (the machine of F18, planned) presses paper from cane and binds and prints books, maps and banner patterns; packs loose things into blocks and bales and presses them back out; and rolls metal into plates, sheets and wire. It heads the Iron Age machine line: the Milling Machine takes its Steel Sheet on to pipes and engines, the Cutting Machine cuts the screws. It is proposed for the Bronze Age (bronze screw, log frame), so paper and books come at level 12; its sheet metal waits for steel.",
+  "about": "P14 design data (see armoury.json). The Mechanical Press (the machine of F18, planned) presses paper from cane and binds and prints books, maps and banner patterns; packs loose things into blocks and bales and presses them back out; and rolls metal into plates, sheets and wire. It heads the Iron Age machine line: the Milling Machine takes its Steel Sheet on to pipes and engines, the Cutting Machine cuts the screws. It is proposed for the Bronze Age (bronze screw, log frame), so paper and books are available at level 2; its sheet metal waits for steel.",
   "accent": "#c8793f",
   "verb": "Press",
   "sigil": "press",
   "well": "plates",
   "categories": [
-    {"id": "paper", "title": "Paper and books", "icon": "minecraft:paper", "color": "#e3d8b8", "level": 12},
+    {"id": "paper", "title": "Paper and books", "icon": "minecraft:paper", "color": "#e3d8b8", "level": 2},
     {
-      "id": "compress", "title": "Pressed blocks", "icon": "minecraft:hay_block", "color": "#c9b35a", "level": 12, "after": "paper",
+      "id": "compress", "title": "Pressed blocks", "icon": "minecraft:hay_block", "color": "#c9b35a", "level": 2, "after": "paper",
       "items": [
-        {"group": "metals", "title": "Metal and gem blocks", "icon": "minecraft:iron_block"},
+        {"group": "metals", "level": 5, "title": "Metal and gem blocks", "icon": "minecraft:iron_block"},
         {"group": "farm", "title": "Bales", "icon": "minecraft:hay_block"},
         {"group": "honey", "title": "Honey, wax and slime", "icon": "minecraft:honey_block"},
         {"group": "ice", "title": "Packed ice", "icon": "minecraft:packed_ice"}

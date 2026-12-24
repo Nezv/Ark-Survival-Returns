@@ -4,10 +4,6 @@
     {
       "conditions": [
         {
-          "chance": 0.45,
-          "condition": "minecraft:random_chance"
-        },
-        {
           "condition": "minecraft:survives_explosion"
         }
       ],
@@ -19,10 +15,18 @@
       ],
       "functions": [
         {
+          "conditions": [
+            {
+              "condition": "minecraft:match_tool",
+              "predicate": {
+                "items": "arksurvivalreturns:flint_knife"
+              }
+            }
+          ],
           "count": {
             "type": "minecraft:uniform",
-            "max": 2,
-            "min": 1
+            "max": 4,
+            "min": 2
           },
           "function": "minecraft:set_count"
         }

@@ -135,7 +135,19 @@ final class PrimitiveGameTests {
         h.assertTrue(level.getBlockState(rockPos).isAir(), "Picking the rock must remove it");
         level.getBlockState(wetPos).useWithoutItem(level, player, hit(wetPos));
         h.assertTrue(level.getBlockState(wetPos).is(Blocks.WATER), "Picking a rock under water must leave the water");
-        h.assertTrue(player.getInventory().countItem(PrimitiveContent.ROCK.get()) == 2, "Each rock picked must give one rock");
+        h.assertTrue(PrimitiveEvents.twigChance(ItemStack.EMPTY) == 0.35
+                && PrimitiveEvents.twigChance(new ItemStack(PrimitiveContent.STONE_HATCHET.get())) == 0.60
+                && PrimitiveEvents.twigChance(new ItemStack(Items.SHEARS)) == 0, "Unexpected twig rates with default settings");
+        int rocks = player.getInventory().countItem(PrimitiveContent.ROCK.get());
+        h.assertTrue(rocks >= 2 && rocks <= 4, "Two pickups must give two to four rocks");
+        for (var plant : java.util.List.of(Blocks.SHORT_GRASS, Blocks.TALL_GRASS, Blocks.FERN, Blocks.LARGE_FERN, Blocks.BUSH)) {
+            for (var tool : java.util.List.of(ItemStack.EMPTY, new ItemStack(ModContent.FLINT_KNIFE.get()), new ItemStack(Items.SHEARS))) {
+                int fiber = net.minecraft.world.level.block.Block.getDrops(plant.defaultBlockState(), level, rockPos, null, player, tool)
+                        .stream().filter(s -> s.is(ModContent.PLANT_FIBER.get())).mapToInt(ItemStack::getCount).sum();
+                h.assertTrue(tool.isEmpty() ? fiber == 1 : tool.is(Items.SHEARS) ? fiber == 0 : fiber >= 2 && fiber <= 4,
+                        "Wrong fiber yield for " + plant + " with " + tool);
+            }
+        }
         h.setBlock(bed.above(), Blocks.AIR);
         h.succeed();
     }
@@ -196,7 +208,13 @@ final class PrimitiveGameTests {
         h.assertTrue(forge.insert(new ItemStack(Items.RAW_IRON, 2), PrimitiveForgeBlockEntity.INPUT) == 2, "The forge must take ore");
         for (int tick = 0; tick < 400; tick++) forge.step();
         h.assertTrue(forge.output().isEmpty(), "The forge must not smelt without fuel");
-        h.assertTrue(forge.insert(new ItemStack(Items.CHARCOAL), PrimitiveForgeBlockEntity.FUEL) == 1, "Charcoal must fuel the forge");
+        FakePlayer smith = player(level, "ArkSmith");
+        var pos = h.absolutePos(forgeRel);
+        ItemStack logs = new ItemStack(Items.OAK_LOG, 2);
+        smith.setItemInHand(InteractionHand.MAIN_HAND, logs);
+        level.getBlockState(pos).useItemOn(logs, level, smith, InteractionHand.MAIN_HAND, hit(pos));
+        h.assertTrue(forge.input().is(Items.RAW_IRON) && forge.fuel().is(Items.OAK_LOG) && forge.fuel().getCount() == 2,
+                "Logs clicked over ore must go to fuel");
         for (int tick = 0; tick < 1000 && forge.output().getCount() < 2; tick++) forge.step();
         h.assertTrue(forge.output().is(Items.IRON_INGOT) && forge.output().getCount() == 2, "Two raw iron must become two ingots");
         h.assertTrue(forge.insert(new ItemStack(Items.OAK_LOG), PrimitiveForgeBlockEntity.INPUT) == 1, "Logs must smelt into charcoal");

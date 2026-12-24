@@ -44,7 +44,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue BIOME_MESSAGES;
     public static final ModConfigSpec.BooleanValue THEME_DIMENSIONS, THEME_MONSTERS, THEME_MECHANICS;
     public static final ModConfigSpec.BooleanValue PRIMITIVE_LOGS_NEED_AXE, PRIMITIVE_NO_WOODEN_TOOLS, PRIMITIVE_NO_FURNACES;
-    public static final ModConfigSpec.DoubleValue PRIMITIVE_LEAF_STICKS, PRIMITIVE_FIRE_STARTER_CHANCE,
+    public static final ModConfigSpec.DoubleValue PRIMITIVE_LEAF_STICKS, PRIMITIVE_AXE_STICKS, PRIMITIVE_FIRE_STARTER_CHANCE,
             PRIMITIVE_FIRE_COOK_FACTOR, PRIMITIVE_FIRE_FUEL_FACTOR, PRIMITIVE_FORGE_SPEED;
     public static final ModConfigSpec.IntValue PRIMITIVE_FIRE_MAX_FUEL, FARM_DRIED_TIER_TWO, FARM_DRIED_TIER_THREE;
     public static final ModConfigSpec.DoubleValue HEALTH_GROWTH;
@@ -237,7 +237,9 @@ public final class Config {
                         + "smelting to the primitive forge. Recipes apply on /reload.")
                 .define("replaceFurnaces", true);
         PRIMITIVE_LEAF_STICKS = b.comment("Chance that leaves broken by hand also drop a stick, so the first handle never needs a log.")
-                .defineInRange("leafStickChance", 0.2, 0.0, 1.0);
+                .defineInRange("leafStickChance", 0.35, 0.0, 1.0);
+        PRIMITIVE_AXE_STICKS = b.comment("Chance that leaves broken with an axe also drop a twig.")
+                .defineInRange("axeStickChance", 0.60, 0.0, 1.0);
         PRIMITIVE_FIRE_STARTER_CHANCE = b.comment("Chance a fire starter use lights a fueled stone fire or campfire.")
                 .defineInRange("fireStarterChance", 0.5, 0.05, 1.0);
         PRIMITIVE_FIRE_COOK_FACTOR = b.comment("Stone fire cooking time as a fraction of the campfire recipe time.")

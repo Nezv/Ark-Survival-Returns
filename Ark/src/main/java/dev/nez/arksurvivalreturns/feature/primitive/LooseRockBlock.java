@@ -102,7 +102,7 @@ public final class LooseRockBlock extends Block implements SimpleWaterloggedBloc
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         level.removeBlock(pos, false);
-        ItemStack rock = new ItemStack(PrimitiveContent.ROCK.get());
+        ItemStack rock = new ItemStack(PrimitiveContent.ROCK.get(), 1 + level.getRandom().nextInt(2));
         if (!player.getInventory().add(rock)) player.drop(rock, false);
         level.playSound(null, pos, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 0.6f, 1.2f);
         return InteractionResult.SUCCESS;

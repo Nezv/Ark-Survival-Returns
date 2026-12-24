@@ -113,6 +113,8 @@ def loot_rate(sources, table, item, members=None):
                                                                  not any('children' in x for x in pool['entries']) else 1)
         n = count_range(list(funcs) + list(pool.get('functions', []))) or (1, 1)
         amount = str(n[0]) if n[0] == n[1] else f'{n[0]}–{n[1]}'
+        if table.endswith('/grass_fiber'):
+            return f'1 by hand, {amount} with knife'
         ripe = any('block_state_property' in c.get('condition', '') for c in pool.get('conditions', []))
         rate = f'{round(p * 100)}%' if p < 0.999 else ''
         text = ' · '.join(part for part in (rate, '' if amount == '1' else amount) if part)
@@ -193,6 +195,8 @@ def hand_rows(sources, station):
                 chip['val'] = loot_rate(sources, out['loot'], out['id'], members)
             elif out.get('config'):
                 chip['val'] = config_rate(out['config'])
+                if out.get('axe'):
+                    chip['val'] += ' by hand, ' + config_rate(out['axe']) + ' with axe'
             elif out.get('kills'):
                 chip['val'] = kill_rate(sources, set(out['kills']))
             if out.get('val'):

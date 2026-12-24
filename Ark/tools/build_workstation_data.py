@@ -57,7 +57,7 @@ def build(output):
         (rules_dir / f'{bench}.json').write_text(json.dumps(extras), encoding='utf-8')
     # Remove every original recipe assigned to a bench in the game, including changed/deleted and special grid
     # recipes (banner copying etc.); the inventory's graph took the field crafts and the planks over from the 2x2
-    # grid. Phase B recipes stay loaded: the inventory's Bench work makes the small ones until their bench is built.
+    # grid. Phase B recipes stay loaded: Bench work covers both sizes until their bench is built.
     removed = sorted({r['id'] for r in records if r.get('bench') in PHASE_A})
     (data / 'workstation_grid_removals.json').write_text(json.dumps(removed, indent=2) + '\n', encoding='utf-8')
     # Exact raster mask of workstation_ui.js shape(). White texels take the runtime palette tint.

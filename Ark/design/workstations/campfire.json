@@ -21,8 +21,8 @@
     {
       "id": "pot", "title": "Stews and the pot", "icon": "arksurvivalreturns:hearty_stew", "color": "#a0763f", "level": 3, "after": "baking",
       "items": [
-        {"item": "arksurvivalreturns:hearty_stew", "level": 4, "cost": {"arksurvivalreturns:dried_meat": 2, "#minecraft:meat": 1, "minecraft:carrot": 1}},
-        {"item": "arksurvivalreturns:trail_mix", "level": 4, "cost": {"arksurvivalreturns:dried_ration": 2, "#arksurvivalreturns:berries": 2}}
+        {"item": "arksurvivalreturns:hearty_stew", "level": 3, "cost": {"arksurvivalreturns:dried_meat": 2, "#minecraft:meat": 1, "minecraft:carrot": 1}},
+        {"item": "arksurvivalreturns:trail_mix", "level": 3, "cost": {"arksurvivalreturns:dried_ration": 2, "#arksurvivalreturns:berries": 2}}
       ]
     }
   ]

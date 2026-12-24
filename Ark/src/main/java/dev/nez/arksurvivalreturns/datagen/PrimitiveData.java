@@ -45,7 +45,11 @@ final class PrimitiveData {
             variants.put("variant=" + name, Map.of("model", NS + ":block/loose_rock_" + name));
         }
         put.accept(ASSETS + "blockstates/loose_rock", Map.of("variants", variants));
-        blockLoot("loose_rock", NS + ":rock");
+        put.accept(DATA + "loot_table/blocks/loose_rock", Map.of("type", "minecraft:block", "pools", List.of(Map.of(
+                "rolls", 1, "conditions", List.of(Map.of("condition", "minecraft:survives_explosion")),
+                "entries", List.of(Map.of("type", "minecraft:item", "name", NS + ":rock")),
+                "functions", List.of(Map.of("function", "minecraft:set_count",
+                        "count", Map.of("type", "minecraft:uniform", "min", 1, "max", 2)))))));
         flatItem("rock", NS + ":item/rock", false);
         worldgen();
     }
@@ -64,7 +68,7 @@ final class PrimitiveData {
     private void worldgen() {
         put.accept(DATA + "worldgen/configured_feature/loose_rock", Map.of("type", NS + ":loose_rock", "config", Map.of()));
         put.accept(DATA + "worldgen/placed_feature/loose_rock", Map.of("feature", NS + ":loose_rock", "placement", List.of(
-                Map.of("type", "minecraft:count", "count", Map.of("type", "minecraft:uniform", "min_inclusive", 2, "max_inclusive", 5)),
+                Map.of("type", "minecraft:count", "count", Map.of("type", "minecraft:uniform", "min_inclusive", 4, "max_inclusive", 8)),
                 Map.of("type", "minecraft:in_square"),
                 Map.of("type", "minecraft:heightmap", "heightmap", "OCEAN_FLOOR_WG"),
                 Map.of("type", "minecraft:biome"))));

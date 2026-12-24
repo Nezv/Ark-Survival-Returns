@@ -541,24 +541,32 @@ public final class ArkData implements DataProvider {
              {"condition":"minecraft:block_state_property","block":"%s:bedroll","properties":{"part":"head","side":"left"}}],
              "entries":[{"type":"minecraft:item","name":"%s:bedroll"}]}]}
             """.formatted(NS, NS));
-        // Plant fiber shares the grass route with the berries; shears still suppress it.
+        // Only the lower half pays. A tool that recovers the plant cannot also harvest fiber.
         json("data/" + NS + "/loot_modifiers/grass_fiber", """
             {"type":"neoforge:add_table","table":"arksurvivalreturns:gameplay/grass_fiber","conditions":[
                 {"condition":"minecraft:any_of","terms":[
                     {"condition":"neoforge:loot_table_id","loot_table_id":"minecraft:blocks/short_grass"},
+                    {"condition":"neoforge:loot_table_id","loot_table_id":"minecraft:blocks/fern"},
+                    {"condition":"neoforge:loot_table_id","loot_table_id":"minecraft:blocks/large_fern"},
+                    {"condition":"neoforge:loot_table_id","loot_table_id":"minecraft:blocks/bush"},
                     {"condition":"neoforge:loot_table_id","loot_table_id":"minecraft:blocks/tall_grass"}]},
                 {"condition":"minecraft:any_of","terms":[
                     {"condition":"minecraft:block_state_property","block":"minecraft:short_grass"},
+                    {"condition":"minecraft:block_state_property","block":"minecraft:fern"},
+                    {"condition":"minecraft:block_state_property","block":"minecraft:bush"},
+                    {"condition":"minecraft:block_state_property","block":"minecraft:large_fern","properties":{"half":"lower"}},
                     {"condition":"minecraft:block_state_property","block":"minecraft:tall_grass","properties":{"half":"lower"}}]},
-                {"condition":"minecraft:inverted","term":{"condition":"minecraft:match_tool","predicate":{"items":"minecraft:shears"}}}
+                {"condition":"minecraft:inverted","term":{"condition":"minecraft:match_tool","predicate":{"items":"minecraft:shears"}}},
+                {"condition":"minecraft:inverted","term":{"condition":"minecraft:match_tool","predicate":{"predicates":{
+                    "minecraft:enchantments":[{"enchantments":"minecraft:silk_touch","levels":{"min":1}}]}}}}
             ]}
             """);
         json("data/" + NS + "/loot_table/gameplay/grass_fiber", """
-            {"type":"minecraft:block","pools":[{"rolls":1,"conditions":[
-                {"condition":"minecraft:random_chance","chance":0.45},{"condition":"minecraft:survives_explosion"}],
+            {"type":"minecraft:block","pools":[{"rolls":1,"conditions":[{"condition":"minecraft:survives_explosion"}],
                 "entries":[{"type":"minecraft:item","name":"%s:plant_fiber"}],
-                "functions":[{"function":"minecraft:set_count","count":{"type":"minecraft:uniform","min":1,"max":2}}]}]}
-            """.formatted(NS));
+                "functions":[{"function":"minecraft:set_count","count":{"type":"minecraft:uniform","min":2,"max":4},
+                    "conditions":[{"condition":"minecraft:match_tool","predicate":{"items":"%s:flint_knife"}}]}]}]}
+            """.formatted(NS, NS));
         tag("item/camp/flint_materials", "flint");
         json("data/" + NS + "/recipe/flint_knife", """
                 {"type":"minecraft:crafting_shapeless","category":"equipment","group":"flint_knife",

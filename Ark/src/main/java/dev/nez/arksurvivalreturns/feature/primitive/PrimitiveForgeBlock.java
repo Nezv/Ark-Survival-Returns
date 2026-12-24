@@ -41,7 +41,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Primitive forge: hand-fed like the drying rack. Right-click with something smeltable to load it, with
- * fuel to stoke it (sneak to force an item that is both, such as logs, into the fuel slot), and with an
+ * fuel to stoke it (logs fuel a forge holding a different input), and with an
  * empty hand to take the result. A two-block clay bloomery: the lower half holds the block entity and the
  * mouth (the facing side), the upper half is the stack and chimney and mirrors LIT.
  */
@@ -117,7 +117,8 @@ public final class PrimitiveForgeBlock extends BaseEntityBlock {
         boolean furnaceInput = level.recipeAccess().propertySet(net.minecraft.world.item.crafting.RecipePropertySet.FURNACE_INPUT).test(stack);
         if (!furnaceInput && !forge.isFuel(stack)) return InteractionResult.PASS;
         if (!level.isClientSide()) {
-            boolean toFuel = player.isSecondaryUseActive() || !forge.isSmeltable(stack);
+            boolean toFuel = player.isSecondaryUseActive() || !forge.isSmeltable(stack)
+                    || (!forge.input().isEmpty() && !ItemStack.isSameItemSameComponents(forge.input(), stack));
             forge.insert(stack, toFuel ? PrimitiveForgeBlockEntity.FUEL : PrimitiveForgeBlockEntity.INPUT);
         }
         return InteractionResult.SUCCESS;

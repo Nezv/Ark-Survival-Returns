@@ -18,15 +18,15 @@
     },
     {"id": "glass", "title": "Glass", "icon": "minecraft:glass", "color": "#9fd0d8", "level": 2, "after": "clay"},
     {
-      "id": "ores", "title": "Ores", "icon": "minecraft:raw_iron", "color": "#b8bcc2", "level": 8, "after": "stone",
+      "id": "ores", "title": "Ores", "icon": "minecraft:raw_iron", "color": "#b8bcc2", "level": 4, "after": "stone",
       "items": [
         {"group": "ingots", "title": "Ingots", "icon": "minecraft:iron_ingot"},
         {"group": "minerals", "title": "Coal and gems", "icon": "minecraft:diamond"}
       ]
     },
-    {"id": "nuggets", "title": "Nuggets", "icon": "minecraft:iron_nugget", "color": "#d8c37a", "level": 8, "after": "ores"},
+    {"id": "nuggets", "title": "Nuggets", "icon": "minecraft:iron_nugget", "color": "#d8c37a", "level": 4, "after": "ores"},
     {
-      "id": "alloys", "title": "Alloys", "icon": "arksurvivalreturns:bronze_ingot", "color": "#c98545", "level": 10, "after": "ores",
+      "id": "alloys", "title": "Alloys", "icon": "arksurvivalreturns:bronze_ingot", "color": "#c98545", "level": 5, "after": "ores",
       "items": [
         {"item": "arksurvivalreturns:steel_ingot", "level": 25, "planned": true, "cost": {"minecraft:iron_ingot": 1, "#minecraft:coals": 2}}
       ]

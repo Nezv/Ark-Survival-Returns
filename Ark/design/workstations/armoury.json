@@ -14,7 +14,7 @@
         {"item": "minecraft:crossbow", "level": 12, "cost": {"minecraft:stick": 3, "minecraft:iron_ingot": 1, "minecraft:string": 2, "minecraft:tripwire_hook": 1}},
         {"item": "minecraft:shield", "level": 4, "cost": {"#minecraft:planks": 8, "minecraft:leather": 3, "arksurvivalreturns:plant_fiber": 6}},
         {"item": "minecraft:arrow", "count": 4, "level": 3, "cost": {"arksurvivalreturns:sharp_rock": 1, "minecraft:stick": 4, "arksurvivalreturns:plant_fiber": 4}},
-        {"item": "arksurvivalreturns:tranquilizer_arrow", "count": 4, "level": 8, "cost": {"minecraft:arrow": 4, "arksurvivalreturns:narcotics": 2}},
+        {"item": "arksurvivalreturns:tranquilizer_arrow", "count": 4, "level": 4, "cost": {"minecraft:arrow": 4, "arksurvivalreturns:narcotics": 2}},
         {"item": "arksurvivalreturns:improved_tranquilizer_arrow", "level": 12, "cost": {"minecraft:arrow": 1, "arksurvivalreturns:narcotics": 3, "minecraft:bone": 1}},
         {"item": "arksurvivalreturns:explosive_arrow", "count": 4, "level": 16, "cost": {"minecraft:arrow": 4, "minecraft:gunpowder": 1}},
         {"item": "minecraft:fishing_rod", "level": 2, "cost": {"minecraft:stick": 3, "arksurvivalreturns:plant_fiber": 6, "minecraft:bone": 1}},
@@ -53,19 +53,19 @@
       ]
     },
     {
-      "id": "bronze", "title": "Bronze", "icon": "arksurvivalreturns:bronze_ingot", "color": "#c98545", "level": 12, "after": "keratin",
+      "id": "bronze", "title": "Bronze", "icon": "arksurvivalreturns:bronze_ingot", "color": "#c98545", "level": 5, "after": "keratin",
       "items": [
-        {"item": "arksurvivalreturns:bronze_longsword", "level": 14, "cost": {"arksurvivalreturns:bronze_ingot": 3, "minecraft:stick": 1, "minecraft:leather": 2}},
-        {"item": "arksurvivalreturns:bronze_hammer", "level": 15, "cost": {"arksurvivalreturns:bronze_ingot": 5, "minecraft:stick": 2, "minecraft:leather": 2}},
+        {"item": "arksurvivalreturns:bronze_longsword", "level": 7, "cost": {"arksurvivalreturns:bronze_ingot": 3, "minecraft:stick": 1, "minecraft:leather": 2}},
+        {"item": "arksurvivalreturns:bronze_hammer", "level": 8, "cost": {"arksurvivalreturns:bronze_ingot": 5, "minecraft:stick": 2, "minecraft:leather": 2}},
         {"item": "arksurvivalreturns:bronze_pickaxe", "cost": {"arksurvivalreturns:bronze_ingot": 3, "minecraft:stick": 2, "minecraft:leather": 1}},
         {"item": "arksurvivalreturns:bronze_axe", "cost": {"arksurvivalreturns:bronze_ingot": 3, "minecraft:stick": 2, "minecraft:leather": 1}},
         {"item": "arksurvivalreturns:bronze_shovel", "cost": {"arksurvivalreturns:bronze_ingot": 1, "minecraft:stick": 2, "minecraft:leather": 1}},
         {"item": "arksurvivalreturns:bronze_hoe", "cost": {"arksurvivalreturns:bronze_ingot": 2, "minecraft:stick": 2, "minecraft:leather": 1}},
         {"item": "minecraft:shears", "cost": {"arksurvivalreturns:bronze_ingot": 2}},
-        {"item": "arksurvivalreturns:bronze_helmet", "level": 13, "cost": {"arksurvivalreturns:bronze_ingot": 5, "minecraft:leather": 2}},
-        {"item": "arksurvivalreturns:bronze_chestplate", "level": 15, "cost": {"arksurvivalreturns:bronze_ingot": 8, "minecraft:leather": 4}},
-        {"item": "arksurvivalreturns:bronze_leggings", "level": 14, "cost": {"arksurvivalreturns:bronze_ingot": 7, "minecraft:leather": 3}},
-        {"item": "arksurvivalreturns:bronze_boots", "level": 13, "cost": {"arksurvivalreturns:bronze_ingot": 4, "minecraft:leather": 2}}
+        {"item": "arksurvivalreturns:bronze_helmet", "level": 6, "cost": {"arksurvivalreturns:bronze_ingot": 5, "minecraft:leather": 2}},
+        {"item": "arksurvivalreturns:bronze_chestplate", "level": 8, "cost": {"arksurvivalreturns:bronze_ingot": 8, "minecraft:leather": 4}},
+        {"item": "arksurvivalreturns:bronze_leggings", "level": 7, "cost": {"arksurvivalreturns:bronze_ingot": 7, "minecraft:leather": 3}},
+        {"item": "arksurvivalreturns:bronze_boots", "level": 6, "cost": {"arksurvivalreturns:bronze_ingot": 4, "minecraft:leather": 2}}
       ]
     },
     {
@@ -97,7 +97,7 @@
       ]
     },
     {
-      "id": "diamond", "title": "Diamond", "icon": "minecraft:diamond", "color": "#62d6cf", "level": 35, "after": "steel",
+      "id": "diamond", "title": "Diamond", "icon": "minecraft:diamond", "color": "#62d6cf", "level": 22, "after": "gold",
       "items": [
         {"item": "minecraft:diamond_sword", "cost": {"minecraft:diamond": 2, "minecraft:stick": 1, "minecraft:leather": 1}},
         {"item": "minecraft:diamond_spear", "cost": {"minecraft:diamond": 1, "minecraft:stick": 2, "minecraft:leather": 1}},
@@ -105,10 +105,10 @@
         {"item": "minecraft:diamond_axe", "cost": {"minecraft:diamond": 3, "minecraft:stick": 2, "minecraft:leather": 1}},
         {"item": "minecraft:diamond_shovel", "cost": {"minecraft:diamond": 1, "minecraft:stick": 2, "minecraft:leather": 1}},
         {"item": "minecraft:diamond_hoe", "cost": {"minecraft:diamond": 2, "minecraft:stick": 2, "minecraft:leather": 1}},
-        {"item": "minecraft:diamond_helmet", "level": 36, "cost": {"minecraft:diamond": 5, "minecraft:leather": 2}},
-        {"item": "minecraft:diamond_chestplate", "level": 40, "cost": {"minecraft:diamond": 8, "minecraft:leather": 4}},
-        {"item": "minecraft:diamond_leggings", "level": 38, "cost": {"minecraft:diamond": 7, "minecraft:leather": 3}},
-        {"item": "minecraft:diamond_boots", "level": 36, "cost": {"minecraft:diamond": 4, "minecraft:leather": 2}}
+        {"item": "minecraft:diamond_helmet", "level": 23, "cost": {"minecraft:diamond": 5, "minecraft:leather": 2}},
+        {"item": "minecraft:diamond_chestplate", "level": 26, "cost": {"minecraft:diamond": 8, "minecraft:leather": 4}},
+        {"item": "minecraft:diamond_leggings", "level": 25, "cost": {"minecraft:diamond": 7, "minecraft:leather": 3}},
+        {"item": "minecraft:diamond_boots", "level": 23, "cost": {"minecraft:diamond": 4, "minecraft:leather": 2}}
       ]
     }
   ]
