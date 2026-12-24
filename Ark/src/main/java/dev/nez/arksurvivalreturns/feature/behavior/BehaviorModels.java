@@ -103,7 +103,7 @@ public final class BehaviorModels {
         o.addProperty("realms", "land amphibious");
         o.addProperty("predator", carnivore);
         o.addProperty("summary", carnivore
-                ? "Hunts at night, sleeps through the morning and roams in the afternoon. Warns before it charges: "
+                ? "Hunts mostly at night, and by day once hungry enough. Sleeps through the morning. Warns before it charges: "
                   + "big carnivores notice, face and roar; stalkers creep in low. Pack mates react with their own delay."
                 : "Grazes, drinks and roams by day, sleeps at night. Startles before it bolts; defensive herds stand "
                   + "together at night. Alarms ripple through the herd instead of moving it in lockstep.");

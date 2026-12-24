@@ -33,7 +33,7 @@ class NighttimeMindTest {
             legacy.step(quiet(true), 10);
         }
         assertEquals((day.hunger() - 0.1) * 2, night.hunger() - 0.1, 1e-10);
-        assertEquals(day.hunger(), herb.hunger(), 1e-10);
+        assertEquals((day.hunger() - 0.1) / 2, herb.hunger() - 0.1, 1e-10, "a hunter's appetite builds twice as fast");
         assertEquals(day.hunger(), legacy.hunger(), 1e-10);
         night.restoreNeeds(0.8, 0.1, 0);
         assertEquals(BehaviorState.SEARCH, night.step(quiet(true), 10, routine(true, false, true, false, false, false)));
@@ -42,10 +42,13 @@ class NighttimeMindTest {
         for (int i = 0; i < 100; i++) assertNotEquals(BehaviorState.SEARCH,
                 night.step(quiet(true), 10, routine(true, false, true, false, false, false)));
     }
-    @Test void daytimePreyDoesNotTriggerHuntAndDamageStillDefends() {
-        var brain = mind(true); brain.restoreNeeds(0.8, 0.1, 0.1);
+    @Test void daytimeHuntTakesMoreHungerAndDamageStillDefends() {
         var prey = new WildlifeMind.Observation(1, true, true, false, false, false, false, false, false, false, 1);
-        for (int i = 0; i < 40; i++) assertFalse(brain.step(prey, 10, routine(false, true, true, false, false, false)).combat());
+        var peckish = mind(true); peckish.restoreNeeds(0.35, 0.1, 0.1);
+        for (int i = 0; i < 40; i++) assertFalse(peckish.step(prey, 10, routine(false, false, true, false, false, false)).combat());
+        var brain = mind(true); brain.restoreNeeds(0.8, 0.1, 0.1);
+        for (int i = 0; i < 8; i++) brain.step(prey, 10, routine(false, true, true, false, false, false));
+        assertEquals(BehaviorState.HUNT, brain.state(), "a starving hunter hunts at noon and does not sleep it off");
         var attacked = new WildlifeMind.Observation(1, true, true, true, true, false, false, false, false, false, 1);
         assertEquals(BehaviorState.DEFEND, brain.step(attacked, 10, routine(false, true, true, true, false, false)));
     }

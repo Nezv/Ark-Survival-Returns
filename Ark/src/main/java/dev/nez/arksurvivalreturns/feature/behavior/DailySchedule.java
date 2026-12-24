@@ -1,7 +1,9 @@
 package dev.nez.arksurvivalreturns.feature.behavior;
 
+import dev.nez.arksurvivalreturns.feature.behavior.brain.BrainTuning;
+
 /**
- * Daily routine of land wildlife. Carnivores hunt at night, sleep through the morning and roam in the
+ * Daily routine of land wildlife. Carnivores hunt mostly at night, sleep through the morning and roam in the
  * afternoon; herbivores sleep at night and graze, drink and roam by day. Each animal shifts the clock by
  * its own offset (up to the configured transition), so a herd falls asleep and wakes one by one.
  */
@@ -9,7 +11,7 @@ public final class DailySchedule {
     public enum Phase {
         /** Awake and roaming: herbivores all day, carnivores in the afternoon. */
         ROAM,
-        /** Night activity of carnivores: hunting is allowed. */
+        /** Night activity of carnivores: the best hunting hours. */
         HUNT,
         SLEEP
     }
@@ -57,6 +59,16 @@ public final class DailySchedule {
         double asleep = Math.clamp(carnivoreDaySleep, 0, 1);
         double afternoon = asleep >= 1 ? 1 : (day - asleep) / (1 - asleep);
         return afternoon < HUNTER_REST ? Activity.REST : afternoon < HUNTER_WATER ? Activity.ROAM : Activity.DRINK;
+    }
+
+    /**
+     * How much the hour favours hunting, for {@code WildlifeMind.Routine}: the night 1, the first and last tenth
+     * of daylight (dawn and dusk) 0.9, the rest of the day 0.6.
+     */
+    public static double huntFactor(long clock, int nightStart, int nightEnd) {
+        if (NighttimeCycle.night(clock, nightStart, nightEnd)) return BrainTuning.NIGHT_FACTOR;
+        double day = dayProgress(clock, nightStart, nightEnd);
+        return day < 0.1 || day >= 0.9 ? BrainTuning.TWILIGHT_FACTOR : BrainTuning.DAY_FACTOR;
     }
 
     /** Spawn sites have no UUID yet: cover the sleep window of every possible individual offset. */
