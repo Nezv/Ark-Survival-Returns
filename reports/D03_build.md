@@ -13,7 +13,7 @@ The Minecraft files were gone since December 17, when Gradle's folder was made a
 | Java | 25, from `~/.jbang/cache/jdks/25`; `JAVA_HOME` on this PC points to 21, so set it before a build |
 | Client assets | downloaded, 451 MB |
 | Unit tests | 149 run, 148 pass |
-| `NighttimeMindTest`, hunger rate | fails: it still expects the appetite hunters had before C10 doubled it |
+| `NighttimeMindTest`, hunger rate | corrected with the new animal decisions (P00); passes |
 | `SessionWriterTest`, normal end | failed; repaired: the recorder now calls back before it reports the end |
 
 ### Open

@@ -310,6 +310,6 @@ Open: confirm the tight Working Station and Mattress timings in play; the list o
 Change,C12,Gathering yields that match the Ark costs,"Grass, ferns and bushes yield one fiber by hand or two to four with a Flint Knife. Leaves have a 35% bonus twig chance by hand and 60% with an axe. New surface chunks try four to eight loose rock placements and each rock yields one or two.",User,Codex,"Implemented. Gameplay unverified.
 2026-12-23 · Codex · Generated loot and placement data and compiled yield tests.
 Open: Check fresh chunks, existing server settings and the old grass test."
-Fix,X12,"Minecraft files restored, recorder's end reported in order","The build works again on this PC: Gradle, the decompiled Minecraft and the client assets were lost with Gradle's folder on 2026-12-17 and are downloaded again at the same versions. The session recorder tells its listener that a file is saved before it says it has finished.",User,Claude Opus 5.6,"Implemented; the mod compiles, 148 of 149 unit tests pass.
+Fix,X12,"Minecraft files restored, recorder's end reported in order","The build works again on this PC: Gradle, the decompiled Minecraft and the client assets were lost with Gradle's folder on 2026-12-17 and are downloaded again at the same versions. The session recorder tells its listener that a file is saved before it says it has finished.",User,Claude Opus 5.6,"Implemented; the mod compiles; the one unit test that still failed was corrected in P00.
 2026-12-23 (Claude Opus 5.6): files restored; SessionWriter calls back before it lets go of whoever waits.
-Open: NighttimeMindTest still expects the hunters' appetite from before C10 (P00); the game and its GameTests were not started."
+Open: the game and its GameTests were not started since the restore."
