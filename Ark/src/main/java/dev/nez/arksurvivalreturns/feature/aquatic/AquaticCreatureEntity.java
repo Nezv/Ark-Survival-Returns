@@ -120,6 +120,10 @@ public final class AquaticCreatureEntity extends CreatureEntity {
     }
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
         registrar.add(new AnimationController<CreatureEntity>("movement", 5, state -> {
+            if (isCarcass()) {
+                state.setControllerSpeed(1f);
+                return state.setAndContinue(RawAnimation.begin().thenLoop(carcassClip()));
+            }
             String sedation = CreatureAnimationBridge.sedationClip(this, 0f);
             if (sedation != null) {
                 state.setControllerSpeed(1f);

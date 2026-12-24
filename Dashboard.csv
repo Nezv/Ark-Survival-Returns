@@ -303,7 +303,7 @@ Analysis,A04,Wildlife and recipe audit of the played session,"What made the two-
 Open: nothing of it is repaired yet."
 Feature,F45,Carcasses,"The body of a wild animal killed by another wild animal stays as a carcass until it is eaten, taken or ten minutes old; a player right-clicks or hits it for what is left, in full with a knife or axe and half without. Kills by players and tames drop their loot as before.",User,Claude Sonnet 5.6,"Implemented; compiles, unit tests of the rules pass, GameTests written and not run, not seen in the game.
 2026-12-23 (Claude Sonnet 5.6): the carcass, its API for hunters and four GameTests added.
-Open: hunters do not eat from it yet, and dead flyers and swimmers keep a living animation."
+Open: hunters do not eat from it yet; the pose is unseen in the game, flyers and swimmers included."
 Feature,F46,Progression check,"python Ark/tools/progression_audit.py estimates solo and shared progression from bare hands through bronze. It replaces F43 for progression checks and fails on unreachable milestones or exceeded solo time and bench budgets.",User,Codex,"Verified offline.
 2026-12-23 Codex checked the current route, the played pickaxe failure and the fault injections.
 Open: confirm the tight Working Station and Mattress timings in play; the list of unreachable items is partial, since not every natural source is modelled."

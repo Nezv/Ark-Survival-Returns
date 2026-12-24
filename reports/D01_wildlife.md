@@ -64,7 +64,7 @@ Checked: the mod compiles and the three tests of the food, loot and rot rules pa
 ### Open
 
 - Hunters still eat beside nothing: the behaviour code has to walk to `Carcasses.nearest` and call `Carcasses.eat`.
-- Dead flyers and swimmers sink but keep their flying, perching or swimming animation: the `movement` controller in `FlyingCreatureEntity` and `AquaticCreatureEntity` has to hold `carcassClip()` first when `isCarcass()`.
+- Dead flyers and swimmers now hold a lying or asleep pose too, but the pose has not been seen in the game.
 - Nobody has seen a carcass in the game: pose, size of the click box and how the loot reaches the player are unjudged.
 
 ## S04 · Population
