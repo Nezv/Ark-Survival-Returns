@@ -62,6 +62,8 @@ def report(result, species):
     line += '  '.join(f'{KINDS[c["kind"]]} {c["animals"]:.1f} ({c["there"] * 100:.0f}%'
                       + (f', gone day {c["lost"]:.0f}' if c['lost'] is not None and c['there'] < 0.9 else '') + ')' for c in classes)
     print(line)
+    richness, prey, predators = result['population']
+    print(f'{"":<33}species {richness:.1f}  prey {prey:.1f}  predators {predators:.1f}')
     pressure = '  '.join(f'{role} {value:.2f}' for role, value in result['pressure'].items() if value > 0)
     deaths = '  '.join(f'{cause} {count}' for cause, count in sorted(result['deaths'].items(), key=lambda item: -item[1]))
     print(f'{"":<33}pressure: {pressure or "none"};  ends: {deaths or "none"};  level {verdict["level"][0]:.0f} -> {verdict["level"][1]:.0f}')
@@ -80,9 +82,9 @@ def main():
     parser.add_argument('--arrivals', default='both', choices=['both', 'on', 'off'],
                         help='both: on for the bounded model, off and on for the coded rules')
     parser.add_argument('--cells', nargs='*', type=int, default=[256], help='chunks of the region, 16 to 1024')
-    parser.add_argument('--zone', type=int, default=3, choices=[1, 2, 3])
+    parser.add_argument('--zone', type=int, default=2, choices=[1, 2, 3])
     parser.add_argument('--start', default='settled', choices=STARTS)
-    parser.add_argument('--days', type=int, default=720)
+    parser.add_argument('--days', type=int, default=730)
     parser.add_argument('--pace', type=int, default=1, help='rounds a game day')
     parser.add_argument('--runs', type=int, default=24)
     parser.add_argument('--seed', type=int, default=1)

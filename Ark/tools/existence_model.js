@@ -109,7 +109,7 @@
     this.species = prepare(data, this.w, coded);
     this.rand = random(options.seed == null ? 1 : options.seed);
     this.cells = options.cells || 256;
-    this.zone = options.zone || 3;
+    this.zone = options.zone || 2;
     this.water = options.water == null ? region.water : options.water;
     this.sea = options.sea == null ? region.type === 'OCEAN' || region.type === 'RIVER' : options.sea;
     this.fertility = options.fertility == null ? region.fertility : options.fertility;
@@ -121,13 +121,14 @@
     this.diet = diets(this.w, this.sea);
     var self = this;
     this.pool = region.pool.map(function (id) { return self.species[id]; });
+    this.neighbours = options.neighbours || {};
     this.eligible = {};
     this.quota = {};
     this.room = {};
     var groupsPerChunk = coded.config.wildGroupsPerPlayer / (Math.PI * coded.config.populationRadius * coded.config.populationRadius / 256);
     CLASSES.forEach(function (kind) {
       var lives = self.pool.filter(function (s) { return s.kind === kind; });
-      self.eligible[kind] = lives.filter(function (s) { return s.weight > 0 && s.danger <= self.zone; });
+      self.eligible[kind] = lives.filter(function (s) { return s.weight > 0 && s.danger <= self.zone && (self.zone < 3 || (s.predator && s.health >= 30)); });
       // LandRegister.quota: a class that does not live in the biome gets none; the fraction is rounded by the region itself.
       // The bounded model gives poorer land a smaller quota: the same share of what it grows.
       var groups = (self.sea === (kind === 'SEA')) && lives.length ? self.cells * groupsPerChunk * coded.share[kind] * self.richness : 0;
@@ -138,6 +139,11 @@
       if (options.room) self.room[kind] = self.eligible[kind].length ? options.room[kind] || 0 : 0;
       if (options.quota) self.quota[kind] = options.quota[kind] || 0;
     });
+    if (this.zone === 3 && this.eligible.HUNTER.length) {
+      this.quota.HUNTER += this.quota.GRAZER;
+      this.quota.GRAZER = 0;
+      this.room.HUNTER += this.cells * groupsPerChunk * coded.share.GRAZER * this.richness;
+    }
     this.day = options.day || 0;
     this.groups = [];
     this.due = { GRAZER: 0, HUNTER: 0, APEX: 0, FLYER: 0, SEA: 0 };
@@ -176,14 +182,27 @@
   };
 
   /** NaturalPopulations.pickOfClass: by weight among the species of the class the zone admits. */
-  Sim.prototype.pick = function (kind, filter) {
-    var list = this.eligible[kind], total = 0, i;
-    if (filter) list = list.filter(filter);
-    for (i = 0; i < list.length; i++) total += list[i].weight;
+  Sim.prototype.pick = function (kind, filter, founder) {
+    // A sample is isolated. Recorded neighbours may supply additional counts by species.
+    var pool = this.eligible[kind], counts = {}, n = 0, total = 0, weights = [];
+    this.groups.forEach(function (g) {
+      if (g.species.kind !== kind || !g.members.length) return;
+      n++;
+      counts[g.species.id] = (counts[g.species.id] || 0) + 1;
+    });
+    var cap = Math.max(1, Math.floor(0.3 * (n + 1)));
+    if (pool.every(function (s) { return (counts[s.id] || 0) >= cap; })) cap++;
+    if (founder) return pool.length < 4 || (counts[founder.id] || 0) < cap;
+    for (var i = 0; i < pool.length; i++) {
+      var s = pool[i], local = counts[s.id] || 0, k = 1 + local + (this.neighbours[s.id] || 0);
+      var weight = (pool.length >= 4 && local >= cap) || (filter && !filter(s)) ? 0 : s.weight / (k * k);
+      weights.push(weight);
+      total += weight;
+    }
     if (!total) return null;
     var roll = this.rand() * total;
-    for (i = 0; i < list.length; i++) { roll -= list[i].weight; if (roll < 0) return list[i]; }
-    return list[list.length - 1];
+    for (i = 0; i < pool.length; i++) if ((roll -= weights[i]) < 0) return pool[i];
+    return null;
   };
 
   Sim.prototype.place = function (species, size, arrived) {
@@ -213,10 +232,12 @@
       var groups = self.quota[kind] * (how === 'crowded' ? 2 : 1);
       for (var i = 0; i < groups; i++) {
         var species = self.pick(kind, how === 'no_hunters' ? function (s) { return !s.predator; }
-          : how === 'hunters' ? function (s) { return s.predator; } : null);
+          : how === 'hunters' ? function (s) { return s.predator; }
+          : self.rules === 'bounded' && how === 'settled' && self.zone < 3
+            ? function (s) { return self.fed(s, 1, self.census()); } : null);
         if (!species) continue;
         var size = self.size(species);
-        if (self.rules === 'bounded' && how === 'settled') size = self.fed(species, size, self.census());
+        if (self.rules === 'bounded' && how === 'settled' && self.zone < 3) size = self.fed(species, size, self.census());
         if (size > 0) self.place(species, size, false);
       }
     });
@@ -275,7 +296,7 @@
         pack.hunger = k.FED;
       } else if (!prey[pick].species.timid && this.rand() < k.STRIKES_BACK * (1 - odds[pick])) this.weakest(pack, 'struck', from);
     }
-    if (pack.hunger >= 1 && pack.members.length && this.rand() < k.STARVES) this.weakest(pack, 'starved', from);
+    // Hungry hunters wait for prey.
   };
 
   /** SilentLife.round, without the shift inside the chunk. */
@@ -404,7 +425,7 @@
         if (this.rand() < hunted) { g.members.splice(j, 1); this.end(s, life, 'hunted', was); continue; }
         // A meal a day: found, the animal is a step better fed; missed, a step hungrier.
         if (this.rand() < meal) life.hunger = this.rand() < now.found[role] ? Math.max(0, life.hunger - 0.5) : Math.min(1, life.hunger + 0.5);
-        if (life.hunger >= 1 && this.rand() < starve) { g.members.splice(j, 1); this.end(s, life, 'starved', was); continue; }
+        if (!s.predator && life.hunger >= 1 && this.rand() < starve) { g.members.splice(j, 1); this.end(s, life, 'starved', was); continue; }
         t.moves[was][band(life.hunger)]++;
         if (life.hunger <= 0 && mate && this.rand() < young) born.push({ group: g, species: s, was: was });
       }
@@ -412,23 +433,27 @@
     // A young is born only where the land can feed it as well. It stays with its group while there is room in it;
     // from a full group it joins another of its kind that has room, and where every group is full it founds one of
     // its own. Every species so gets every young it is due.
+    now = this.census();
     for (i = 0; i < born.length; i++) {
       var b = born[i];
       if (!this.fed(b.species, 1, now)) continue;
-      now.demand[b.species.role] += b.species.appetite;
+
       var child = this.life(b.species, this.level(), 0.5), tb = this.tallyOf(b.species), home = null;
       if (b.group.members.length && b.group.members.length < b.species.groupMax) home = b.group;
       for (j = 0; !home && j < this.groups.length; j++) {
         var other = this.groups[j];
         if (other.species === b.species && other.members.length && other.members.length < b.species.groupMax) home = other;
       }
+      if (!home && (!this.pick(b.species.kind, null, b.species)
+          || (this.zone === 3 && this.count(b.species.kind) >= this.quota[b.species.kind]))) continue;
+      now.demand[b.species.role] += b.species.appetite;
       if (home) home.members.push(child);
       else this.groups.push({ species: b.species, members: [child], hunger: 0.5 });
       tb.young[b.was]++;
       tb.born++;
     }
     this.sweep();
-    if (this.arrivals) this.arriveBounded(now);
+    if (this.arrivals) this.arriveBounded(this.census());
   };
 
   /**
@@ -440,15 +465,21 @@
   Sim.prototype.arriveBounded = function (now) {
     var self = this, w = this.w;
     function come(kind) {
-      var species = self.pick(kind), size = species ? self.fed(species, self.size(species), now) : 0;
+      if (self.zone === 3 && self.count(kind) >= self.quota[kind]) return false;
+      var species = self.pick(kind, function (s) { return self.zone === 3 || self.fed(s, 1, now); });
+      if (!species) return false;
+      var size = self.size(species);
+      if (self.zone < 3) size = self.fed(species, size, now);
       if (!size) return false;
       self.place(species, size, true);
-      now.demand[species.role] += size * species.appetite;
+      now = self.census();
       return true;
     }
     CLASSES.forEach(function (kind) {
       var quota = self.quota[kind], count = self.count(kind);
       self.due[kind] = Math.min(Math.max(0, quota - count), self.due[kind] + quota * self.dt / w.refill);
+      if (!count && quota && (kind === 'HUNTER' || kind === 'APEX') && now.food[kind.toLowerCase()] > 0)
+        self.due[kind] = Math.max(1, self.due[kind]);
       while (self.due[kind] >= 1 && count < quota) {
         if (!come(kind)) { self.due[kind] = Math.min(self.due[kind], 1); break; }
         self.due[kind] -= 1;
@@ -567,7 +598,7 @@
     // Species: how many at the start and over the last third, in how many runs it is there at the end, and when it went.
     var species = [], third = Math.floor(steps * 2 / 3), ids = {};
     all.forEach(function (r) { Object.keys(r.seen).forEach(function (key) { if (CLASSES.indexOf(key) < 0) ids[key] = true; }); });
-    first.sim.pool.forEach(function (s) { if (s.danger <= first.sim.zone) ids[s.id] = true; });
+    first.sim.pool.forEach(function (s) { if (first.sim.eligible[s.kind].indexOf(s) >= 0) ids[s.id] = true; });
     Object.keys(ids).forEach(function (id) {
       var s = first.sim.species[id], startN = 0, endN = 0, endG = 0, there = 0, gone = [];
       all.forEach(function (r) {
@@ -705,7 +736,11 @@ if (typeof module === 'object' && module.exports && typeof require === 'function
         pressure[role] = list.reduce(function (a, b) { return a + b; }, 0) / list.length;
       });
       var out = { setup: setup.series ? { key: setup.key } : setup, verdict: result.verdict, classes: result.classes, species: result.species,
-        deaths: result.deaths, pressure: pressure, start: result.total[0] };
+        population: [result.species.reduce(function (n, s) { return n + s.there; }, 0)].concat(
+          ['prey', 'predators'].map(function (side) {
+            var values = result.sides[side].mean.slice(tail);
+            return values.reduce(function (a, b) { return a + b; }, 0) / values.length;
+          })), deaths: result.deaths, pressure: pressure, start: result.total[0] };
       // The day by day course, for a reader that draws it: the mean and the band most runs stay in.
       if (setup.series) out.series = { days: result.days, kinds: result.kinds, mean: result.mean, low: result.low, high: result.high,
         sides: result.sides, pressure: result.pressure };

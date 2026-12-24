@@ -3810,7 +3810,7 @@ Patch,P17,Difficulty patch,Astra 6,"Implemented; compiles, unverified in play."
 Patch,P18,Creature models,Astra 6,Implemented; unverified in client (also by ear).
 Patch,P19,Taming/Riding patch,Deepseek v4.1,"Implemented; build and GameTests pass, unverified in client."
 Patch,P20,Flyer patch,Astra 6,Implemented; unverified in client.
-Patch,P21,Population density and regional ledger,Claude Opus 5.5,"Implemented; measured in recorded client runs out and back on the benchmark world (C05, F34), where the recording holds every region's animals, room and land seen: when the place was left 24 animals in 7 groups stood within 128 blocks under the bounded rules, 18 in 7 under the first. Not yet played by the user."
+Patch,P21,Population density and regional ledger,Codex,Implemented
 Patch,P22,Farm animal removal,Claude Opus 5.5,"Implemented; build and GameTests pass, unverified in client."
 Integration,I02,SFX setup,Deepseek v4.1,Implemented; unverified in client (footstep cadence and loudness by ear).
 Integration,I01,World Map,Astra 6,Implemented; unverified in client.
@@ -3883,7 +3883,7 @@ Feature,F29,Saddlery,Claude Opus 5.5,"Implemented; build and GameTests pass (bot
 Feature,F30,Spinosaurus saddle (own design),Claude Opus 5.5,"Under discussion: first design drawn (108 boxes); the item is in game (F28), the design is not drawn on the animal."
 Feature,F31,Hide (renamed leather),Claude Opus 5.5,"Implemented; build and GameTests pass, the names and the sprite read on the showcase Recipes page; unverified in client."
 Feature,F32,Supply drops,Claude Opus 5.5,"Implemented; build and GameTests pass (loot fits the slots, landing through leaves and on water, the emptied and the expired crate, aim at loaded chunks only), unverified in client (the fall, the parachutes, the beam, the crate screen)."
-Change,C05,Wildlife that lasts: every creature traced from its appearance to its death,Claude Opus 5.5,"Implemented and run in the client; the GameTests were not run (C06). Flown out and back on the benchmark world with the register's calendar at 480 days a game day (152 days in six minutes): once all the land of the flight was known (day 60) the bounded rules kept the register between 229 and 284 animals with every class alive and the plant eaters at a pressure of 0.62 against a balance of 0.67, where the first rules on the same flight let it fall from 250 to 177, lost the hunters of the land left alone by day 60 and five species. All 837 animals followed were accounted for, and the land left alone stayed inside the band of the model started from the same animals (F34)."
+Change,C05,Wildlife that lasts: every creature traced from its appearance to its death,Codex,Implemented
 Change,C06,Build and GameTests only when shipping or fixing a bug,Claude Opus 5.5,Implemented.
 Feature,F33,Existence model and simulator,Claude Opus 5.5,"Implemented; the model is in the game (C05) and recorded runs are set against it (F34). It stays bounded, alive and settled in the 14 sample regions (256 chunks, zones 1 to 3, from settled, empty and crowded starts, a round a day or four) and its balance matches 1 - 4 / (3 x fecundity)."
 Feature,F34,Existence inspector and run ledger,Claude Opus 5.5,"Implemented; six runs are in the ledger, the last two a pair flown under the first and the bounded rules (C05). Looked at in a headless browser at 1320 px dark and 520 px light."

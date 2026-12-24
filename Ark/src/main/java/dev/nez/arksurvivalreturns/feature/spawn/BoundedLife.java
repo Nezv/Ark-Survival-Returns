@@ -171,6 +171,14 @@ public final class BoundedLife {
         }
 
         /** The species a hunted animal of the role fell to: one of those that eat it here, by their pressure and their appetite. */
+        boolean needsHunter(WildClass kind, int[] count) {
+            return count[kind.ordinal()] == 0 && switch (kind) {
+                case HUNTER -> food[Role.HUNTER.ordinal()] > 0;
+                case APEX -> food[Role.APEX.ordinal()] > 0;
+                default -> false;
+            };
+        }
+
         String hunter(int prey, RandomSource random) {
             double total = 0;
             for (var entry : alive.entrySet()) total += weight(entry.getKey(), entry.getValue()[0], prey);
@@ -182,7 +190,7 @@ public final class BoundedLife {
             return SilentLife.HUNTED;
         }
 
-        private double weight(Species species, int members, int prey) {
+        double weight(Species species, int members, int prey) {
             Role role = role(species);
             boolean eats = role == Role.APEX ? prey == Role.GRAZER.ordinal() || prey == Role.HUNTER.ordinal()
                     : role == Role.HUNTER && prey == Role.GRAZER.ordinal();
@@ -330,10 +338,12 @@ public final class BoundedLife {
         // A young is born only where the land can feed it as well. It stays with its group while there is room in it;
         // from a full group it joins another of its kind that has room, and where every group is full it founds one
         // of its own, elsewhere in the region: it has no body, so no chunk holds it yet.
+        now = census(level, land, region, country);
+        SpeciesDraw draw = null;
         for (Young one : due) {
             Species species = one.herd().species;
             if (now.fed(species, 1) == 0) continue;
-            now.add(species, 1);
+
             SilentLife.Herd home = !one.herd().members.isEmpty() && one.herd().members.size() < species.maxGroup ? one.herd() : null;
             for (int i = 0; home == null && i < country.herds().size(); i++) {
                 var other = country.herds().get(i);
@@ -354,11 +364,19 @@ public final class BoundedLife {
                     y = height(region);
                     z = chunk.getMinBlockZ() + random.nextInt(16);
                 }
+                int danger = ProgressionData.dangerAt(level, new BlockPos(x, y, z));
+                if (!species.livesAt(danger)) continue;
+                if (draw == null) draw = land.draw(tile, region, register);
+                var kind = WildClass.of(species);
+                if (draw.groups(species) >= draw.limit(pool(level, land, region, kind, danger))
+                        || (danger >= 3 && draw.groups(kind) >= slots(level, land, region, kind))) continue;
+                draw.add(species, true);
                 pack = UUID.randomUUID();
                 country.herds().add(home = new SilentLife.Herd(species));
             }
             var child = new WildlifeRegister.Life(UUID.randomUUID(), species.id, pack, level(level, x, y, z), x, y, z, today, today, false, BORN,
                     false, true, false);
+            now.add(species, 1);
             home.members.add(child);
             register.put(child);
             SessionRecorder.lifeBorn(child);
@@ -381,12 +399,14 @@ public final class BoundedLife {
         int[] count = new int[WildClass.values().length];
         for (var herd : country.herds()) if (!herd.members.isEmpty()) count[WildClass.of(herd.species).ordinal()]++;
         for (var herd : country.held()) if (!herd.members.isEmpty()) count[WildClass.of(herd.species).ordinal()]++;
+        now.weigh();
         land.grow(level, region, today, count);
         double wander = Config.BOUNDED_WANDER.get();
         for (WildClass kind : WildClass.values()) {
             int quota = land.quota(level, region, kind);
-            while (region.arrivals(kind) >= 1.0 && count[kind.ordinal()] < quota) {
-                int came = come(level, land, register, tile, index, country, now, kind, today);
+            while ((region.arrivals(kind) >= 1.0 || now.needsHunter(kind, count)) && count[kind.ordinal()] < quota) {
+                if (draw == null) draw = land.draw(tile, region, register);
+                int came = come(level, land, register, tile, index, country, now, kind, today, draw);
                 if (came == 0) {
                     land.full(region, kind);
                     break;
@@ -397,7 +417,10 @@ public final class BoundedLife {
             }
             if (wander > 0)
                 for (double passing = land.room(level, region, kind) * days / wander; passing > 0; passing -= 1.0)
-                    if (random.nextDouble() < passing) arrived += come(level, land, register, tile, index, country, now, kind, today);
+                    if (random.nextDouble() < passing) {
+                        if (draw == null) draw = land.draw(tile, region, register);
+                        arrived += come(level, land, register, tile, index, country, now, kind, today, draw);
+                    }
         }
         if (SessionRecorder.on())
             SessionRecorder.round(new Report(region, tile.x, tile.z, index, today, days, now.sea, now.supply, now.richness, animals, demand, food,
@@ -410,17 +433,22 @@ public final class BoundedLife {
      * animals that came; none where the land feeds no more of them.
      */
     private static int come(ServerLevel level, LandRegister land, WildlifeRegister register, LandRegister.Tile tile, int index,
-                            SilentLife.Country country, Census now, WildClass kind, double today) {
+                            SilentLife.Country country, Census now, WildClass kind, double today, SpeciesDraw draw) {
         var region = tile.regions.get(index);
         var random = level.getRandom();
         ChunkPos chunk = land.suited(level, tile, index, kind, random);
         if (chunk == null) return 0;
         int x = chunk.getMinBlockX() + random.nextInt(16), z = chunk.getMinBlockZ() + random.nextInt(16), y = height(region);
-        Species species = pick(level, land, region, kind, x, y, z);
+        int danger = ProgressionData.dangerAt(level, new BlockPos(x, y, z));
+        if (danger < 1) return 0;
+        if (danger >= 3 && kind == WildClass.GRAZER) kind = WildClass.HUNTER;
+        if (danger >= 3 && draw.groups(kind) >= slots(level, land, region, kind)) return 0;
+        Species species = draw.pick(pool(level, land, region, kind, danger),
+                s -> danger >= 3 || now.fed(s, 1) > 0, random.nextDouble());
         if (species == null) return 0;
         int size = species.minGroup + random.nextInt(1 + species.maxGroup - species.minGroup);
         // The third zone's hunters are not held to what the land feeds: there is nothing there but them.
-        if (ProgressionData.dangerAt(level, new BlockPos(x, y, z)) < 3) size = now.fed(species, size);
+        if (danger < 3) size = now.fed(species, size);
         if (size == 0) return 0;
         UUID pack = UUID.randomUUID();
         var herd = new SilentLife.Herd(species);
@@ -434,27 +462,24 @@ public final class BoundedLife {
             SessionRecorder.lifeArrived(life);
         }
         country.herds().add(herd);
+        draw.add(species, true);
         now.add(species, size);
+        now.weigh();
         return size;
     }
 
-    /** A species of the class that lives in the region's biome and in the danger zone of the place, by its weight. */
-    private static @Nullable Species pick(ServerLevel level, LandRegister land, LandRegister.Region region, WildClass kind, int x, int y, int z) {
-        int danger = ProgressionData.dangerAt(level, new BlockPos(x, y, z));
-        if (danger < 1) return null;
-        // The third zone has no plant eaters: their share of its groups goes to the hunters.
-        if (danger >= 3 && kind == WildClass.GRAZER) kind = WildClass.HUNTER;
+    // Without food limits, redirected grazer arrivals and wanderers must share a finite hunter quota.
+    static int slots(ServerLevel level, LandRegister land, LandRegister.Region region, WildClass kind) {
+        return land.quota(level, region, kind) + (kind == WildClass.HUNTER ? land.quota(level, region, WildClass.GRAZER) : 0);
+    }
+
+    private static List<Species> pool(ServerLevel level, LandRegister land, LandRegister.Region region, WildClass kind, int danger) {
         List<Species> eligible = new ArrayList<>();
-        double total = 0;
         for (Species species : Species.values()) {
-            if (species.weight <= 0 || WildClass.of(species) != kind || !species.livesAt(danger) || !land.lives(level, region, species)) continue;
-            eligible.add(species);
-            total += species.weight;
+            if (species.weight > 0 && WildClass.of(species) == kind && species.livesAt(danger) && land.lives(level, region, species))
+                eligible.add(species);
         }
-        if (eligible.isEmpty()) return null;
-        double roll = level.getRandom().nextDouble() * total;
-        for (Species species : eligible) if ((roll -= species.weight) < 0) return species;
-        return eligible.getLast();
+        return eligible;
     }
 
     /** The level of an animal that appears at the place: a roll of its danger zone's range, like a body's. */

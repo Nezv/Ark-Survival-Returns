@@ -13,6 +13,7 @@ import dev.nez.arksurvivalreturns.feature.spawn.PlainSight;
 import dev.nez.arksurvivalreturns.feature.spawn.RegionalLedger;
 import dev.nez.arksurvivalreturns.feature.spawn.SilentLife;
 import dev.nez.arksurvivalreturns.feature.spawn.SpawnRules;
+import dev.nez.arksurvivalreturns.feature.spawn.SpeciesDraw;
 import dev.nez.arksurvivalreturns.feature.spawn.WildClass;
 import dev.nez.arksurvivalreturns.feature.spawn.WildlifeRegister;
 import dev.nez.arksurvivalreturns.registry.ModContent;
@@ -35,6 +36,12 @@ import net.minecraft.world.phys.Vec3;
 public final class SpawnerGameTests {
     /** Vanilla spawn categories, the worldgen accessor contract, and no Ark creature in a vanilla spawn list. */
     public static void pipeline(GameTestHelper h) {
+        var draw = new SpeciesDraw();
+        var grazers = List.of(Species.PARASAUR, Species.TRICERATOPS, Species.ANKYLOSAURUS, Species.LYSTROSAURUS);
+        draw.add(Species.PARASAUR, false);
+        h.assertTrue(draw.weight(Species.PARASAUR) == Species.PARASAUR.weight / 4.0, "Neighbour pack ignored");
+        draw.add(Species.PARASAUR, true);
+        h.assertTrue(draw.pick(grazers, s -> true, 0) != Species.PARASAUR, "Repeated grazer before other species");
         for (var species : Species.values()) {
             var expected = species.aquatic() ? MobCategory.WATER_CREATURE : MobCategory.CREATURE;
             var actual = ModContent.CREATURES.get(species).get().getCategory();

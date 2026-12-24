@@ -83,6 +83,10 @@ def drift(coded, model=None):
             match = re.search(rf'\b{name} = ([\d.]+)', bounded)
             if not match or float(match.group(1)) != value:
                 notes.append(f'BoundedLife.{name} is {match.group(1) if match else "gone"}, model.json says {value}')
+    tiers = (JAVA / 'feature/spawn/DangerTier.java').read_text(encoding='utf-8')
+    ranges = re.findall(r'[A-Z]+\("[a-z]+", (\d+), (\d+)\)', tiers)
+    if {str(i): [int(low), int(high)] for i, (low, high) in enumerate(ranges, 1)} != coded['levels']:
+        notes.append('DangerTier level ranges differ from model.json')
     silent = (JAVA / 'feature/spawn/SilentLife.java').read_text(encoding='utf-8')
     for name, value in coded['silent'].items():
         match = re.search(rf'\b{name} = ([\d.]+)', silent)
@@ -132,7 +136,7 @@ def data():
 CODED_NAMES = {
     'GRAZED': 'Hunger of a plant eater after a round', 'FED': 'Hunger of a pack after a kill', 'APPETITE': 'Hunger a round adds to a hunter',
     'HUNTS_FROM': 'Hunger a pack hunts from', 'BREEDS_BELOW': 'Hunger below which a group breeds', 'BIRTH': 'Odds of a young a round',
-    'DRY': 'What is left of them without water', 'STARVES': 'Odds a round that a starving pack loses one',
+    'DRY': 'What is left of them without water', 'STARVES': 'Unused (hunters survive hunger)',
     'STRIKES_BACK': 'Odds that prey standing its ground kills a hunter', 'silentRoundDays': 'Game days between two rounds',
     'silentLivedInRounds': 'Rounds as often where players stayed a day', 'wildLifespanDays': 'Span of a 50 HP animal, game days',
     'populationRefillDays': 'Days to allow a region its whole quota', 'wildGroupsPerPlayer': 'Groups within the population radius',

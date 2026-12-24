@@ -393,6 +393,35 @@ public final class LandRegister extends SavedData {
         if (region.lived > NEVER) region.lived -= days;
     }
 
+    /** Count each pack once per region. Only inspect known tiles, including shared edges across tile boundaries. */
+    SpeciesDraw draw(Tile tile, Region region, WildlifeRegister register) {
+        Set<Region> neighbours = new HashSet<>();
+        int side = BiomeRegions.SIDE;
+        for (int cell = 0; cell < tile.region.length; cell++) {
+            if (tile.regions.get(tile.region[cell]) != region) continue;
+            int x = tile.x * side + cell % side, z = tile.z * side + cell / side;
+            for (int direction = 0; direction < 4; direction++) {
+                int cx = x + (direction == 0 ? -1 : direction == 1 ? 1 : 0);
+                int cz = z + (direction == 2 ? -1 : direction == 3 ? 1 : 0);
+                Tile other = known(cx, cz);
+                if (other != null) neighbours.add(region(other, cx, cz));
+            }
+        }
+        SpeciesDraw draw = new SpeciesDraw();
+        Map<Region, Set<UUID>> packs = new IdentityHashMap<>();
+        for (var life : register.living()) {
+            int x = life.x() >> 4, z = life.z() >> 4;
+            Tile home = known(x, z);
+            if (home == null) continue;
+            Region owner = region(home, x, z);
+            if (owner != region && !neighbours.contains(owner)) continue;
+            var species = WildClass.species(life.species());
+            if (species != null && packs.computeIfAbsent(owner, ignored -> new HashSet<>()).add(life.pack()))
+                draw.add(species, owner == region);
+        }
+        return draw;
+    }
+
     /** The groups (packs) of each class living in each region, from the register: loaded or not. */
     public Map<Region, int[]> count(ServerLevel level, WildlifeRegister register) {
         Map<Region, List<Set<UUID>>> packs = new IdentityHashMap<>();

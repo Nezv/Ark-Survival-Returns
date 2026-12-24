@@ -47,21 +47,34 @@ The leader of a herd is whoever has the lowest entity number, and the herd has n
 Audit: a kill leaves nothing. The body vanishes after one second and the hunter "eats" for five seconds beside empty ground.
 
 ## S04 · Population
-> 2026-12-23
+> 2026-12-23 · #218
 
-Audit: the idea is sound and worth keeping: animals live on as cheap records where nobody is, and as bodies near players. But the world it makes is mostly Parasaurs, and its predators and prey almost never meet in front of a player.
+New groups favour species that are scarce locally and in adjoining regions. All 14 simulated regions supported more species on average, and the populations settled from empty, populated and crowded starts.
 
 ### Details
 
-| The world played on 2026-11-14 (43 minutes, two game days) | Value |
-|---|---|
-| Animals on the register | 95, in 38 groups |
-| Parasaurs | 54 animals (57 %), 17 groups (45 %) |
-| Hunters of the land | 7 animals |
-| Animals killed by another animal | 1 |
-| Rounds of the predator-prey rules | one per game day, only for animals beyond the loaded land |
+Zone two, 256 chunks per region, 24 runs of 730 days per start. The table compares the old and current simulators from a settled start, averaging daily counts over the final third. Each pair gives predators / prey in animals. The comparison includes the changes to food, density and hunger as well as the draw.
 
-| Cause | Where |
-|---|---|
-| Each group draws its species by weight alone, blind to what already lives there | `BoundedLife.pick`, `NaturalPopulations` |
-| The simulator outside the game may not know the November rules (no starving hunters, half again as much food, a third zone of hunters only) | `tools/existence_model.js` |
+| Region | Species before | Species now | Predators / prey before | Predators / prey now |
+|---|---:|---:|---:|---:|
+| Plains | 6.7 | 8.9 | 4.9 / 26.0 | 7.3 / 35.5 |
+| Savanna | 6.5 | 10.5 | 4.8 / 25.5 | 6.2 / 33.4 |
+| Forest | 6.7 | 9.5 | 6.2 / 37.9 | 8.2 / 50.6 |
+| Jungle | 6.1 | 8.7 | 7.4 / 51.5 | 8.2 / 76.8 |
+| Swamp | 4.7 | 7.4 | 6.5 / 32.4 | 6.4 / 50.0 |
+| Taiga | 6.0 | 8.5 | 4.1 / 31.0 | 6.1 / 41.9 |
+| Desert | 1.6 | 2.6 | 0.4 / 12.9 | 0.9 / 18.8 |
+| Badlands | 1.9 | 3.1 | 0.5 / 12.3 | 1.1 / 16.7 |
+| Hills | 4.1 | 6.5 | 2.2 / 21.5 | 3.3 / 23.3 |
+| Snowy plains | 2.9 | 4.2 | 2.5 / 13.7 | 4.0 / 18.3 |
+| Snowy taiga | 2.8 | 3.9 | 2.0 / 10.5 | 3.6 / 15.0 |
+| Peaks | 1.1 | 1.4 | 0.1 / 4.0 | 0.5 / 6.5 |
+| Beach | 4.2 | 5.2 | 2.1 / 25.7 | 3.3 / 37.8 |
+| Ocean | 3.6 | 5.9 | 15.5 / 1.4 | 19.0 / 4.4 |
+
+Zone three admitted only hunters in four 730-day runs per region. The ocean supplies food directly to predators. The sample regions run in isolation, so adjoining groups affect the game draw but contributed zero to this table.
+
+### Open
+
+- Check the draw and visible hunts in a played world. The next wave can use `HuntOdds.perDay` for each loaded pack.
+- The 30% limit applies when adding groups to classes with at least four eligible species. Small whole groups can make that share impossible, and deaths or movement can leave a larger share. Existing groups stay.

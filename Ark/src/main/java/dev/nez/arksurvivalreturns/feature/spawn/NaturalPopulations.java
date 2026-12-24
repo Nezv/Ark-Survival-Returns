@@ -272,8 +272,9 @@ public final class NaturalPopulations {
                     int quota = land.quota(level, region, kind);
                     // The chunk's share of its region's groups: under the bounded rules what a chunk of this land holds.
                     double due = bounded ? land.density(level, region, kind) : (double) quota / region.cells;
+                    boolean firstHunter = census != null && census.needsHunter(kind, count);
                     if (quota == 0 || count[kind.ordinal()] >= quota || loaded >= cap || !land.suits(chunk.tile(), chunk.chunkX(), chunk.chunkZ(), kind)
-                            || share(level.getSeed(), chunk.chunkX(), chunk.chunkZ(), kind) >= due) continue;
+                            || (!firstHunter && share(level.getSeed(), chunk.chunkX(), chunk.chunkZ(), kind) >= due)) continue;
                     int placed = place(level, players, watchers, kind, chunk.chunkX(), chunk.chunkZ(), groups, census);
                     if (placed > 0) {
                         count[kind.ordinal()]++;
@@ -294,7 +295,9 @@ public final class NaturalPopulations {
             var census = fed == null ? null : fed.computeIfAbsent(region, ignored -> BoundedLife.empty(level, land, region));
             land.grow(level, region, today, count);
             for (WildClass kind : WildClass.values()) {
-                if (region.arrivals(kind) < 1.0 || count[kind.ordinal()] >= land.quota(level, region, kind) || loaded >= cap) continue;
+                boolean firstHunter = census != null && census.needsHunter(kind, count);
+                if ((!firstHunter && region.arrivals(kind) < 1.0)
+                        || count[kind.ordinal()] >= land.quota(level, region, kind) || loaded >= cap) continue;
                 int placed = 0;
                 for (int attempt = 0; attempt < 4 && placed == 0; attempt++) {
                     var pos = chunks.get(random.nextInt(chunks.size()));
@@ -340,6 +343,10 @@ public final class NaturalPopulations {
                              int chunkX, int chunkZ, List<Group> groups, BoundedLife.@Nullable Census fed) {
         var random = level.getRandom();
         double minDistance = Config.POPULATION_MIN_DISTANCE.get();
+        var land = LandRegister.get(level);
+        var tile = land.tile(level, chunkX, chunkZ);
+        var region = land.region(tile, chunkX, chunkZ);
+        SpeciesDraw draw = null;
         boolean water = kind == WildClass.SEA;
         for (int attempt = 0; attempt < 4; attempt++) {
             int x = (chunkX << 4) + random.nextInt(16), z = (chunkZ << 4) + random.nextInt(16);
@@ -348,7 +355,11 @@ public final class NaturalPopulations {
             if (close) continue;
             BlockPos site = water ? Water.surfaceWater(level, x, z) : SpawnRules.surface(level, x, z);
             if (site == null) continue;
-            var species = pickOfClass(level, site, kind, groups);
+            if (draw == null) draw = land.draw(tile, region, WildlifeRegister.get(level));
+            int danger = ProgressionData.dangerAt(level, site);
+            WildClass actual = danger >= 3 && kind == WildClass.GRAZER ? WildClass.HUNTER : kind;
+            if (danger >= 3 && draw.groups(actual) >= BoundedLife.slots(level, land, region, actual)) continue;
+            var species = pickOfClass(level, site, actual, groups, draw, fed, danger);
             if (species == null) continue;
             if (water) {
                 if (!Water.siteAllowed(level, species, site)) continue;
@@ -373,30 +384,22 @@ public final class NaturalPopulations {
     }
 
     /** A species of the class that may live at the site: its danger zone and range, apart from its own kind and, a hunter, from any group. */
-    private static @Nullable Species pickOfClass(ServerLevel level, BlockPos pos, WildClass kind, List<Group> groups) {
-        int danger = ProgressionData.dangerAt(level, pos);
+    private static @Nullable Species pickOfClass(ServerLevel level, BlockPos pos, WildClass kind, List<Group> groups,
+                                                  SpeciesDraw draw, BoundedLife.@Nullable Census fed, int danger) {
         if (danger < 1) return null;
-        // The third zone has no plant eaters: their share of its groups goes to the hunters.
-        if (danger >= 3 && kind == WildClass.GRAZER) kind = WildClass.HUNTER;
         var biome = level.getBiome(pos);
         var profile = SurfaceBiomes.profile(biome);
-        double x = pos.getX() + 0.5, z = pos.getZ() + 0.5, total = 0;
+        double x = pos.getX() + 0.5, z = pos.getZ() + 0.5;
         boolean crowded = nearestGroupSqr(groups, x, z, null) < PREDATOR_SPACING * PREDATOR_SPACING;
         var eligible = new ArrayList<Species>();
         for (var species : Species.values()) {
             if (species.weight <= 0 || WildClass.of(species) != kind || !species.livesAt(danger)) continue;
             if (!biome.is(species.biomes) && !SpeciesRange.lives(species, profile)) continue;
-            if (nearestGroupSqr(groups, x, z, species) < SPECIES_SPACING * SPECIES_SPACING || species.predator && crowded) continue;
             eligible.add(species);
-            total += species.weight;
         }
-        if (eligible.isEmpty()) return null;
-        double roll = level.getRandom().nextDouble() * total;
-        for (var species : eligible) {
-            roll -= species.weight;
-            if (roll < 0) return species;
-        }
-        return eligible.getLast();
+        return draw.pick(eligible, species -> (!species.predator || !crowded)
+                && nearestGroupSqr(groups, x, z, species) >= SPECIES_SPACING * SPECIES_SPACING
+                && (fed == null || danger >= 3 || fed.fed(species, 1) > 0), level.getRandom().nextDouble());
     }
 
     /** What the budget keeps within the population radius of this player: groups under LEDGER, animals under BUDGET. */
