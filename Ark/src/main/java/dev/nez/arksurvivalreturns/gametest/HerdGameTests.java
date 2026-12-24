@@ -20,11 +20,13 @@ final class HerdGameTests {
     static void huntByDay(GameTestHelper h) {
         ground(h);
         var hunter = spawn(h, Species.VELOCIRAPTOR, 52, 64);
-        var prey = spawn(h, Species.PARASAUR, 64, 64);
+        // Small enough for a lone raptor: it takes nothing much wider than itself.
+        var prey = spawn(h, Species.LYSTROSAURUS, 64, 64);
         face(hunter, prey.position());
         hunter.wildlife().mind().restoreNeeds(0.75, 0.1, 0.1);
+        var trail = trail(h, hunter);
         h.succeedWhen(() -> h.assertTrue(!prey.isAlive() || hunter.getTarget() == prey && hunter.behavior() == BehaviorState.HUNT,
-                "The hungry hunter is not hunting: " + hunter.behavior()));
+                "The hungry hunter is not hunting: " + trail));
     }
 
     /** A thirsty herd ends up at the same water. */
@@ -62,8 +64,9 @@ final class HerdGameTests {
         var hunter = spawn(h, Species.VELOCIRAPTOR, 50, 64);
         face(hunter, victim.position());
         hunter.wildlife().mind().restoreNeeds(0.7, 0.1, 0.1);
+        var trail = trail(h, hunter);
         h.succeedWhen(() -> h.assertTrue(hunter.wildlife().mind().hunger() < 0.6 && Carcasses.food(victim) < food,
-                "The hunter has not eaten: hunger " + hunter.wildlife().mind().hunger() + ", " + hunter.behavior()));
+                "The hunter has not eaten: " + trail));
     }
 
     /** With no tree to lie under, a tired hunter lies down where it stands. */
@@ -72,6 +75,18 @@ final class HerdGameTests {
         var hunter = spawn(h, Species.VELOCIRAPTOR, 64, 64);
         hunter.wildlife().mind().restoreNeeds(0.2, 0.1, 0.8);
         h.succeedWhen(() -> h.assertTrue(hunter.behavior() == BehaviorState.SLEEP, "Still up: " + hunter.behavior()));
+    }
+
+    /** Each change of state with the tick and the animal as it was then, for the failure message. */
+    private static StringBuilder trail(GameTestHelper h, CreatureEntity animal) {
+        var trail = new StringBuilder();
+        var last = new BehaviorState[1];
+        h.onEachTick(() -> {
+            if (animal.behavior() == last[0] || trail.length() > 1500) return;
+            last[0] = animal.behavior();
+            trail.append(" [").append(animal.tickCount).append(' ').append(GameTestCleanup.describe(animal)).append(']');
+        });
+        return trail;
     }
 
     private static void ground(GameTestHelper h) {

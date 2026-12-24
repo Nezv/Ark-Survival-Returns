@@ -64,9 +64,12 @@ final class WorkstationGameTests {
         for (int s = 0; s < inventory.getNonEquipmentItems().size(); s++) inventory.setItem(s, new ItemStack(Items.COBBLESTONE, 64));
         inventory.setItem(0, new ItemStack(PrimitiveContent.SHARP_ROCK.get(), 64));
         inventory.setItem(1, new ItemStack(Items.STICK, 64)); inventory.setItem(2, new ItemStack(ModContent.PLANT_FIBER.get(), 64));
+        GameTestCleanup.pockets(player, true);
         h.assertTrue(WorkstationCrafting.craft(player, new WorkstationPayload.Craft(menu.station, "minecraft:arrow", 1, "i:wood/arrow", 0, 77)), "Full inventory must still craft");
         var dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(4), e -> e.getItem().is(Items.ARROW));
-        h.assertTrue(dropped.stream().mapToInt(e -> e.getItem().getCount()).sum() == 4, "Overflow did not drop four arrows");
+        h.assertTrue(dropped.stream().mapToInt(e -> e.getItem().getCount()).sum() == 4, "Overflow did not drop four arrows: near=" + dropped.size() + " wide=" + level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(24)).stream().map(e -> e.getItem() + "@" + e.blockPosition().subtract(pos)).toList()
+                + " carried=" + inventory.countItem(Items.ARROW));
+        GameTestCleanup.pockets(player, false);
         dropped.forEach(ItemEntity::discard);
         // Mixed wood pays the two tags in the proposed Armoury recipe.
         h.setBlock(rel, StationContent.WORKING_STATION.get().defaultBlockState());

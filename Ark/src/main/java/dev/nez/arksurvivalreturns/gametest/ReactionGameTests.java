@@ -165,7 +165,7 @@ final class ReactionGameTests {
             giga.hurtServer(world, world.damageSources().mobAttack(trikes[1]), 8);
             for (int i = 0; i < 3; i++) giga.wildlife().think();
             h.assertTrue(giga.behavior() == BehaviorState.DEFEND && giga.getTarget() instanceof CreatureEntity c && c.species() == Species.TRICERATOPS,
-                    "A Giganotosaurus struck by a Triceratops herd did not fight back: " + giga.behavior());
+                    "A Giganotosaurus struck by a Triceratops herd did not fight back: " + GameTestCleanup.describe(giga));
         });
         h.runAfterDelay(160, () -> {
             float left = 0;

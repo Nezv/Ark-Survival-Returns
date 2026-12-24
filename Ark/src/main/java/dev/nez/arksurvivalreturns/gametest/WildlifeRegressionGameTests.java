@@ -398,7 +398,7 @@ final class WildlifeRegressionGameTests {
         });
         h.runAfterDelay(460, () -> {
             h.assertTrue(drank[0], "An animal never reached a bank just past its home range: " + mob.position() + " " + mob.behavior());
-            h.assertTrue(returning[0], "An animal that drank past its home range did not start for home");
+            h.assertTrue(returning[0], "An animal that drank past its home range did not start for home: " + GameTestCleanup.describe(mob));
             noChunkLoads.run();
             h.succeed();
         });

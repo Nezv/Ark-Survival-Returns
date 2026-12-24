@@ -1,5 +1,6 @@
 package dev.nez.arksurvivalreturns.feature.behavior;
 
+import dev.nez.arksurvivalreturns.feature.behavior.brain.HerdMind;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -51,6 +52,19 @@ class NighttimeMindTest {
         assertEquals(BehaviorState.HUNT, brain.state(), "a starving hunter hunts at noon and does not sleep it off");
         var attacked = new WildlifeMind.Observation(1, true, true, true, true, false, false, false, false, false, 1);
         assertEquals(BehaviorState.DEFEND, brain.step(attacked, 10, routine(false, true, true, true, false, false)));
+    }
+    /** A hunting pack's plan favours searching, but not over prey that has just been seen or has just gone. */
+    @Test void packSearchNeverOutranksWhatAHunterSenses() {
+        var brain = mind(true); brain.restoreNeeds(0.81, 0.1, 0.1);
+        var id = java.util.UUID.randomUUID();
+        var plan = new HerdMind.Plan(HerdMind.Activity.HUNT, 1, id, java.util.Set.of());
+        var night = routine(true, false, true, false, false, false);
+        var seen = new WildlifeMind.Observation(1, true, true, false, false, false, false, false, false, true, 1);
+        assertNotEquals(BehaviorState.SEARCH, brain.step(seen, 10, night, plan, id), "the first sight of prey");
+        for (int i = 0; i < 7; i++) brain.step(seen, 10, night, plan, id);
+        assertEquals(BehaviorState.HUNT, brain.state());
+        var gone = new WildlifeMind.Observation(0, false, false, false, false, false, false, false, false, true, 1);
+        assertEquals(BehaviorState.INVESTIGATE, brain.step(gone, 10, night, plan, id), "prey lost behind a wall");
     }
     @Test void nightHerdFleesBeforeStandingAndInjuredAnimalsKeepFleeing() {
         var brain = mind(false);

@@ -11,7 +11,7 @@
     {
       "type": "minecraft:clock_time",
       "clock": "minecraft:overworld",
-      "time": 9000
+      "time": 10000
     }
   ]
 }

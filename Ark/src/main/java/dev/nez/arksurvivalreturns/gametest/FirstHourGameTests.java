@@ -267,7 +267,7 @@ final class FirstHourGameTests {
         var fire = (StoneFireBlockEntity) level.getBlockEntity(pos);
         for (int i = 0; i < 1000 && fire.cooked().isEmpty(); i++) fire.step();
         click(pos, Items.AIR);
-        require(count(COOKED_MEAT.get(DinoMeat.HERBIVORE).get()) > 0, "spit produced no cooked meat");
+        require(count(COOKED_MEAT.get(DinoMeat.HERBIVORE).get()) > 0, "spit produced no cooked meat: burn=" + fire.burnTicks() + " spit=" + fire.spit() + " cooked=" + fire.cooked() + " raw carried=" + count(RAW_MEAT.get(DinoMeat.HERBIVORE).get()));
     }
 
     private void play() {

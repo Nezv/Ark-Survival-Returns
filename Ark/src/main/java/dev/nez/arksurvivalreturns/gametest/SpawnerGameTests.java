@@ -64,6 +64,11 @@ public final class SpawnerGameTests {
         // The eastern half is one block higher, so the valid stance is the top of that bank.
         var pad = h.absolutePos(new BlockPos(8, 3, 8));
         var trike = ModContent.CREATURES.get(Species.TRICERATOPS).get();
+        // The bank lies in the first zone wherever the test world put it: the third holds no plant eaters.
+        var oldProgression = dev.nez.arksurvivalreturns.feature.spawn.ProgressionData.get(world);
+        world.getDataStorage().set(dev.nez.arksurvivalreturns.feature.spawn.ProgressionData.TYPE,
+                new dev.nez.arksurvivalreturns.feature.spawn.ProgressionData(pad.getX(), pad.getZ(), 256, true));
+        GameTestCleanup.onFinish(h, () -> world.getDataStorage().set(dev.nez.arksurvivalreturns.feature.spawn.ProgressionData.TYPE, oldProgression));
         // The world generation path passes a ServerLevelAccessor that is not a ServerLevel.
         ServerLevelAccessor facade = facade(world);
         h.assertFalse(facade instanceof ServerLevel, "The facade must not be a ServerLevel");
@@ -157,7 +162,9 @@ public final class SpawnerGameTests {
             for (int x = 8; x < 24; x++) for (int z = 8; z < 24; z++) h.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
             var pad = h.absolutePos(new BlockPos(16, 2, 16));
             // A Brontosaurus has the bulk of a Rex without its need for canopy while its kind sleeps, so
-            // this holds at any hour.
+            // this holds at any hour. It eats plants, so the pad lies in the second zone.
+            world.getDataStorage().set(dev.nez.arksurvivalreturns.feature.spawn.ProgressionData.TYPE,
+                    new dev.nez.arksurvivalreturns.feature.spawn.ProgressionData(center.getX(), center.getZ() - 256, 256, true));
             var giant = ModContent.CREATURES.get(Species.BRONTOSAURUS).get();
             h.assertTrue(SpawnRules.canSpawn(giant, world, EntitySpawnReason.NATURAL, pad, world.getRandom()),
                     "Open pad rejected a giant: " + SpawnRules.placement(giant, world, pad));
@@ -339,10 +346,10 @@ public final class SpawnerGameTests {
         h.assertTrue(seen(world, player, at.add(ahead.scale(14)).add(right.scale(12)), 1f, 1f), "An animal beside the wall is hidden by it");
         for (int x = 60; x <= 68; x++) for (int y = 2; y <= 7; y++) h.setBlock(x, y, 22, Blocks.AIR);
 
-        // The deadly zone, wherever the test world put this floor: every animal of the plains may live here, in every run.
+        // The second zone, wherever the test world put this floor: grazers and hunters both live here, in every run.
         var oldProgression = dev.nez.arksurvivalreturns.feature.spawn.ProgressionData.get(world);
         world.getDataStorage().set(dev.nez.arksurvivalreturns.feature.spawn.ProgressionData.TYPE,
-                new dev.nez.arksurvivalreturns.feature.spawn.ProgressionData((int) at.x, (int) at.z - 512, 256, true));
+                new dev.nez.arksurvivalreturns.feature.spawn.ProgressionData((int) at.x, (int) at.z - 256, 256, true));
         // The budget places within its radius of the player, which reaches the floors of the tests beside this one:
         // whatever it adds anywhere around is this test's to count and to clear, and what stood there before is not.
         var reach = new AABB(player.blockPosition()).inflate(200, 320, 200);

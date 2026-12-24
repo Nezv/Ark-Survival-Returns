@@ -65,8 +65,8 @@ final class SessionRecorderGameTests {
         carno.setDeltaMovement(0, -0.08, 0);
         world.addFreshEntity(carno);
 
-        // Calm and fed, so the first decisions are plain roaming.
-        carno.wildlife().mind().restoreNeeds(0.3, 0.1, 0.05);
+        // Calm and fed, so the first decisions are plain roaming; hungrier than 0.25 it would hunt the player (P00).
+        carno.wildlife().mind().restoreNeeds(0.1, 0.1, 0.05);
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         // Enough health to be bitten for the whole recording.
         player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1024);
@@ -213,7 +213,7 @@ final class SessionRecorderGameTests {
             }
         }
         var header = rows.getFirst();
-        h.assertTrue(type(header).equals("header") && header.get("schema").getAsInt() == 1, "The first record is not the header");
+        h.assertTrue(type(header).equals("header") && header.get("schema").getAsInt() == 3, "The first record is not the header");
         h.assertTrue(header.getAsJsonObject("config").has("nighttime.playerWakeDistance")
                 && header.getAsJsonObject("gamerules").size() > 10 && header.getAsJsonArray("species").size() == Species.values().length,
                 "The header lacks the config, the game rules or the species table");

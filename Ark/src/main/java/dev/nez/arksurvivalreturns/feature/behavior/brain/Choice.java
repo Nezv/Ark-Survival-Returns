@@ -14,6 +14,8 @@ public final class Choice {
         if (running == null || running == best || !possible || urgent) return true;
         if (running.rank() > 0 && best.rank() >= running.rank() && (running.rank() > 1 || best.rank() > 1)) return true;
         if (running == Option.SEEK_WATER && best == Option.DRINK) return true;
+        // Nothing of the calm day is worth finishing past the range: the animal starts for home at once.
+        if (running.rank() == 0 && best == Option.GO_HOME) return true;
         if (age < running.minimum()) return false;
         if (runningScore < 0) return true;
         double bonus = BrainTuning.BONUS * Math.max(0, 1 - age / (double) running.usual());

@@ -839,8 +839,10 @@ public final class WildlifeGoal extends WildlifeController {
         return allowed;
     }
     private boolean routineAllows(LivingEntity candidate, boolean quietRoutine, LivingEntity recentAttacker) {
-        // A hunter senses its prey at any hour; only one asleep and short of starving lets it pass.
-        if (mob.species().predator && !(candidate instanceof Player) && (!mind().state().sleeping() || mind().hunger() >= BrainTuning.STARVING))
+        // A hunter senses its prey at any hour it could want it. By day one asleep lets it pass unless starving, and so
+        // does one too fed to hunt: prey in sight would keep it from ever lying down.
+        if (mob.species().predator && !(candidate instanceof Player) && (mind().hunger() >= BrainTuning.STARVING
+                || !mind().state().sleeping() && (!quietRoutine || mind().hunger() >= BrainTuning.HUNT_WISH_START)))
             return true;
         if (!quietRoutine || candidate == recentAttacker || candidate == herdThreat || mind().state().combat()
                 || candidate instanceof net.minecraft.world.entity.Mob enemy && enemy.getTarget() == mob) return true;

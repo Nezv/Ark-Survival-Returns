@@ -492,11 +492,17 @@
                 "stimulus out of sight: investigate (timid animals watch, or keep fleeing)",
                 "the alarm is over: watch a while before going back to the routine"
               ],
-              "FLEE": [
-                "critical health, a bigger predator, or a timid animal with a threat inside its flight distance"
-              ],
               "FORAGE": [
                 "feeding hours, or hunger, on grazing ground"
+              ],
+              "INVESTIGATE": [
+                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
+              ],
+              "REST": [
+                "fatigue, or the hour for lying up, while calm"
+              ],
+              "RETURN_HOME": [
+                "left its home range or gave up a chase"
               ],
               "ROAM": [
                 "nothing pressing"
@@ -678,8 +684,7 @@
                 "woken by a hit, a noise or a close player"
               ],
               "DEFEND": [
-                "intruder stayed close through the warning",
-                "nowhere to run, or the attacker keeps up: turn and fight"
+                "intruder stayed close through the warning"
               ],
               "DRINK": [
                 "thirsty, or watering time, with water at hand"
@@ -733,9 +738,6 @@
               ],
               "INVESTIGATE": [
                 "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
-              ],
-              "REGROUP": [
-                "separated from the herd after an alarm"
               ],
               "RETURN_HOME": [
                 "left its home range or gave up a chase"
@@ -1274,20 +1276,26 @@
             "FEED": {
               "ALERT": [
                 "something sensed, awareness still building",
-                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
+                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)",
+                "the alarm is over: watch a while before going back to the routine"
               ],
               "DEFEND": [
                 "attacked: retaliate",
+                "intruder stayed close through the warning",
                 "nowhere to run, or the attacker keeps up: turn and fight"
               ],
               "DRINK": [
                 "thirsty, or watering time, with water at hand"
               ],
               "FLEE": [
-                "critical health, a bigger predator, or a timid animal with a threat inside its flight distance"
+                "critical health, a bigger predator, or a timid animal with a threat inside its flight distance",
+                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
               ],
               "INVESTIGATE": [
                 "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
+              ],
+              "REST": [
+                "fatigue, or the hour for lying up, while calm"
               ],
               "RETURN_HOME": [
                 "left its home range or gave up a chase"
@@ -1301,6 +1309,9 @@
               "SEEK_WATER": [
                 "thirsty, or watering time, no water in reach"
               ],
+              "SLEEP": [
+                "scheduled sleep, safe and calm"
+              ],
               "THREATEN": [
                 "intruder or prey in sight: warn first"
               ]
@@ -1312,16 +1323,17 @@
                 "the alarm is over: watch a while before going back to the routine"
               ],
               "DEFEND": [
+                "attacked: retaliate",
                 "nowhere to run, or the attacker keeps up: turn and fight"
               ],
               "DRINK": [
                 "thirsty, or watering time, with water at hand"
               ],
+              "FEED": [
+                "a kill, a carcass or a shared meal"
+              ],
               "RETURN_HOME": [
                 "left its home range or gave up a chase"
-              ],
-              "SEARCH": [
-                "hungry carnivore on its rounds"
               ],
               "SEEK_WATER": [
                 "thirsty, or watering time, no water in reach"
@@ -1382,9 +1394,6 @@
               "FLEE": [
                 "critical health, a bigger predator, or a timid animal with a threat inside its flight distance"
               ],
-              "REST": [
-                "fatigue, or the hour for lying up, while calm"
-              ],
               "RETURN_HOME": [
                 "left its home range or gave up a chase"
               ],
@@ -1396,6 +1405,9 @@
               ],
               "SEEK_WATER": [
                 "thirsty, or watering time, no water in reach"
+              ],
+              "SLEEP": [
+                "scheduled sleep, safe and calm"
               ],
               "THREATEN": [
                 "intruder or prey in sight: warn first"
@@ -1420,6 +1432,9 @@
               ],
               "RETURN_HOME": [
                 "left its home range or gave up a chase"
+              ],
+              "ROAM": [
+                "nothing pressing"
               ],
               "SEARCH": [
                 "hungry carnivore on its rounds"
@@ -1515,9 +1530,7 @@
             },
             "SEARCH": {
               "ALERT": [
-                "something sensed, awareness still building",
-                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)",
-                "the alarm is over: watch a while before going back to the routine"
+                "something sensed, awareness still building"
               ],
               "DEFEND": [
                 "attacked: retaliate",
@@ -1527,15 +1540,8 @@
               "DRINK": [
                 "thirsty, or watering time, with water at hand"
               ],
-              "FEED": [
-                "a kill, a carcass or a shared meal"
-              ],
               "FLEE": [
-                "critical health, a bigger predator, or a timid animal with a threat inside its flight distance",
-                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
-              ],
-              "HUNT": [
-                "hungry predator, prey in sight after the warning"
+                "critical health, a bigger predator, or a timid animal with a threat inside its flight distance"
               ],
               "INVESTIGATE": [
                 "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
@@ -1608,7 +1614,6 @@
             "SLEEP": {
               "ALERT": [
                 "something sensed, awareness still building",
-                "the alarm is over: watch a while before going back to the routine",
                 "woken by a hit, a noise or a close player"
               ],
               "DEFEND": [
@@ -1616,6 +1621,9 @@
               ],
               "DRINK": [
                 "thirsty, or watering time, with water at hand"
+              ],
+              "FEED": [
+                "a kill, a carcass or a shared meal"
               ],
               "FLEE": [
                 "critical health, a bigger predator, or a timid animal with a threat inside its flight distance"
@@ -1648,7 +1656,8 @@
             "THREATEN": {
               "ALERT": [
                 "something sensed, awareness still building",
-                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
+                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)",
+                "the alarm is over: watch a while before going back to the routine"
               ],
               "DEFEND": [
                 "attacked: retaliate",
@@ -3571,7 +3580,8 @@
             "FEED": {
               "ALERT": [
                 "something sensed, awareness still building",
-                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
+                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)",
+                "the alarm is over: watch a while before going back to the routine"
               ],
               "DEFEND": [
                 "attacked: retaliate",
@@ -3582,6 +3592,9 @@
               ],
               "INVESTIGATE": [
                 "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
+              ],
+              "REST": [
+                "fatigue, or the hour for lying up, while calm"
               ],
               "RETURN_HOME": [
                 "left its home range or gave up a chase"
@@ -3603,13 +3616,14 @@
                 "the alarm is over: watch a while before going back to the routine"
               ],
               "DEFEND": [
+                "attacked: retaliate",
                 "nowhere to run, or the attacker keeps up: turn and fight"
+              ],
+              "FEED": [
+                "a kill, a carcass or a shared meal"
               ],
               "RETURN_HOME": [
                 "left its home range or gave up a chase"
-              ],
-              "SEARCH": [
-                "hungry carnivore on its rounds"
               ]
             },
             "HUNT": {
@@ -3657,9 +3671,6 @@
               ],
               "FLEE": [
                 "critical health, a bigger predator, or a timid animal with a threat inside its flight distance"
-              ],
-              "REST": [
-                "fatigue, or the hour for lying up, while calm"
               ],
               "RETURN_HOME": [
                 "left its home range or gave up a chase"
@@ -3766,24 +3777,15 @@
             },
             "SEARCH": {
               "ALERT": [
-                "something sensed, awareness still building",
-                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)",
-                "the alarm is over: watch a while before going back to the routine"
+                "something sensed, awareness still building"
               ],
               "DEFEND": [
                 "attacked: retaliate",
                 "intruder stayed close through the warning",
                 "nowhere to run, or the attacker keeps up: turn and fight"
               ],
-              "FEED": [
-                "a kill, a carcass or a shared meal"
-              ],
               "FLEE": [
-                "critical health, a bigger predator, or a timid animal with a threat inside its flight distance",
-                "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"
-              ],
-              "HUNT": [
-                "hungry predator, prey in sight after the warning"
+                "critical health, a bigger predator, or a timid animal with a threat inside its flight distance"
               ],
               "INVESTIGATE": [
                 "stimulus out of sight: investigate (timid animals watch, or keep fleeing)"

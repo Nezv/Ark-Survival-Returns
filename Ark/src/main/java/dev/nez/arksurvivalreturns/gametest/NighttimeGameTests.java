@@ -35,7 +35,8 @@ final class NighttimeGameTests {
             var rex = create(h, Species.TYRANNOSAURUS, 40, 40); entities.add(rex);
             var llama = EntityType.LLAMA.create(world, EntitySpawnReason.COMMAND);
             llama.setNoAi(true); llama.setPos(rex.position().add(0, 0, 20)); world.addFreshEntity(llama); entities.add(llama);
-            rex.wildlife().mind().restoreNeeds(0.8, 0.1, 0);
+            // Hungry hunters go after prey by day (P00): only one with no wish to hunt sleeps beside it.
+            rex.wildlife().mind().restoreNeeds(0.2, 0.1, 0);
             for (int i = 0; i < 8; i++) rex.wildlife().think();
             h.assertTrue(rex.behavior() == BehaviorState.SLEEP && rex.getTarget() == null, "Day Rex hunted instead of sleeping");
             h.assertFalse(rex.nightActive(), "Day eyes enabled");
@@ -184,7 +185,8 @@ final class NighttimeGameTests {
                 canopy(h, 40, 40, Blocks.AIR);
                 rex.tickCount += 100;
                 rex.wildlife().tick();
-                h.assertFalse(rex.behavior().sleeping(), tier + " retained sleep after canopy removal");
+                // Beyond the ambient radius nothing moves and cover is not looked for: the pose follows the clock.
+                h.assertTrue(rex.behavior().sleeping() == (tier == BehaviorTier.DORMANT), tier + " wrong pose after canopy removal");
                 rex.discard();
             }
         } finally {

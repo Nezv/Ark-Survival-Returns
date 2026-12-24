@@ -28,7 +28,7 @@ final class LandGameTests {
         var oldProgression = ProgressionData.get(world);
         int chunks = world.getChunkSource().getLoadedChunksCount();
         try {
-            world.getDataStorage().set(ProgressionData.TYPE, new ProgressionData(origin.getX() - 512, origin.getZ(), 256, true));
+            world.getDataStorage().set(ProgressionData.TYPE, new ProgressionData(origin.getX() - 256, origin.getZ(), 256, true));
             // A grazer: a hunter's placement also depends on the hour (it needs canopy while its kind sleeps).
             h.assertTrue(SpawnRules.canSpawn(ModContent.CREATURES.get(Species.PARASAUR).get(), world,
                     EntitySpawnReason.NATURAL, origin, RandomSource.create(2)), "Valid bank spawn rejected");

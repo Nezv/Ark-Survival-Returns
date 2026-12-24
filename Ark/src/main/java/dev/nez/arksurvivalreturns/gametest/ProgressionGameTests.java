@@ -40,14 +40,17 @@ final class ProgressionGameTests {
         completed(h, player, "monkeys");
         for (int slot = 0; slot < player.getInventory().getNonEquipmentItems().size(); slot++) player.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
         player.getInventory().setItem(0, new ItemStack(PrimitiveContent.ROCK.get(), 63));
+        GameTestCleanup.pockets(player, true);
         drop = pickup(h, player, new ItemStack(PrimitiveContent.ROCK.get(), 6));
         h.assertTrue(drop.getItem().getCount() == 5 && player.getInventory().getItem(0).getCount() == 64
                 && progress(player).count("monkeys:arksurvivalreturns:rock") == 4, "Partial pickup credited items left on the ground: remaining=" + drop.getItem().getCount()
-                + " slot=" + player.getInventory().getItem(0).getCount() + " credit=" + progress(player).count("monkeys:arksurvivalreturns:rock") + " infinite=" + player.hasInfiniteMaterials());
+                + " slot=" + player.getInventory().getItem(0).getCount() + " credit=" + progress(player).count("monkeys:arksurvivalreturns:rock") + " infinite=" + player.hasInfiniteMaterials()
+                + " slots=" + java.util.stream.IntStream.range(0, player.getInventory().getContainerSize())
+                        .filter(i -> !player.getInventory().getItem(i).is(Items.COBBLESTONE)).mapToObj(i -> i + ":" + player.getInventory().getItem(i)).toList());
         drop.playerTouch(player);
         h.assertTrue(drop.getItem().getCount() == 5 && progress(player).count("monkeys:arksurvivalreturns:rock") == 4,
                 "Failed pickup credited items despite a full inventory");
-        drop.discard(); player.getInventory().clearContent();
+        drop.discard(); player.getInventory().clearContent(); GameTestCleanup.pockets(player, false);
         player.getInventory().add(new ItemStack(dev.nez.arksurvivalreturns.registry.ModContent.MATTRESS_ITEM.get()));
         TechService.scan(player);
         h.assertFalse(progress(player).completed("mattress"), "Possession bypassed the mattress craft requirement");

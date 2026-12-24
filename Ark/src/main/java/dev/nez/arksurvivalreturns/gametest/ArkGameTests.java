@@ -249,6 +249,10 @@ public final class ArkGameTests {
         var trike = ModContent.CREATURES.get(Species.TRICERATOPS).get();
         var rex = ModContent.CREATURES.get(Species.TYRANNOSAURUS).get();
         var world = h.getLevel();
+        // The floor lies in the first zone wherever the test world put it: the third holds no plant eaters.
+        var oldProgression = ProgressionData.get(world);
+        world.getDataStorage().set(ProgressionData.TYPE, new ProgressionData(pos.getX(), pos.getZ(), 256, true));
+        GameTestCleanup.onFinish(h, () -> world.getDataStorage().set(ProgressionData.TYPE, oldProgression));
         h.assertTrue(SpawnRules.canSpawn(trike, world, EntitySpawnReason.NATURAL, pos, world.getRandom()), "Valid plains spawn rejected");
         h.assertFalse(SpawnRules.speciesAllowed(Species.TYRANNOSAURUS, world.getBiome(pos), 1), "Rex allowed in danger 1");
         h.assertTrue(SpawnRules.speciesAllowed(Species.TYRANNOSAURUS, world.getBiome(pos), 5), "Legacy plains tag blocked high-danger Rex");
@@ -364,10 +368,11 @@ public final class ArkGameTests {
         var oldProgression = ProgressionData.get(world);
         var animals = new java.util.ArrayList<CreatureEntity>();
         try {
-            world.getDataStorage().set(ProgressionData.TYPE, new ProgressionData(viewer.getX() - 512, viewer.getZ(), 256, true));
-            h.assertTrue(DangerTier.at(world, viewer).dangerLevel() == 3, "Fixture is not danger 3");
+            world.getDataStorage().set(ProgressionData.TYPE, new ProgressionData(viewer.getX() - 256, viewer.getZ(), 256, true));
+            h.assertTrue(DangerTier.at(world, viewer).dangerLevel() == 2, "Fixture is not danger 2");
             var trike = ModContent.CREATURES.get(Species.TRICERATOPS).get();
-            h.assertTrue(SpawnRules.canSpawn(trike, world, EntitySpawnReason.NATURAL, viewer, world.getRandom()), "Valid danger-3 trike spawn rejected");
+            h.assertTrue(SpawnRules.canSpawn(trike, world, EntitySpawnReason.NATURAL, viewer, world.getRandom()), "Valid danger-2 trike spawn rejected");
+            h.assertFalse(SpawnRules.speciesAllowed(Species.TRICERATOPS, world.getBiome(viewer), 3), "Plant eater allowed at danger 3");
             h.assertTrue(SpawnRules.canSpawn(trike, world, EntitySpawnReason.NATURAL, viewer.above(4), world.getRandom()) == false, "Covered spawn accepted");
             h.assertFalse(SpawnRules.speciesAllowed(Species.TYRANNOSAURUS, world.getBiome(viewer), 1), "Apex allowed at danger 1");
             h.assertTrue(SpawnRules.speciesAllowed(Species.TYRANNOSAURUS, world.getBiome(viewer), 3), "Apex rejected at danger 3");
@@ -454,7 +459,7 @@ public final class ArkGameTests {
             h.assertFalse(dev.nez.arksurvivalreturns.feature.behavior.WildlifeSenses.validTarget(creative), "Creative player became prey");
             h.assertTrue(dev.nez.arksurvivalreturns.feature.behavior.WildlifeSenses.detect(predator, prey).visible(), "Open sight failed");
             for (int i = 0; i < 8; i++) predator.wildlife().think();
-            h.assertTrue(predator.behavior() == dev.nez.arksurvivalreturns.feature.behavior.BehaviorState.HUNT && predator.getTarget() == prey, "Hungry predator did not hunt wildlife");
+            h.assertTrue(predator.behavior() == dev.nez.arksurvivalreturns.feature.behavior.BehaviorState.HUNT && predator.getTarget() == prey, "Hungry predator did not hunt wildlife: " + GameTestCleanup.describe(predator));
             float hp = prey.getHealth();
             for (int x = 0; x < 16; x++) for (int y = 2; y <= 10; y++) h.setBlock(x, y, 8, Blocks.STONE);
             h.assertFalse(dev.nez.arksurvivalreturns.feature.behavior.WildlifeSenses.detect(predator, prey).visible(), "Sight penetrated wall");
@@ -504,7 +509,7 @@ public final class ArkGameTests {
         h.assertTrue(found.size() == 4, "Not all four berries are obtainable");
         h.assertTrue(berryRolls > 500 && berryRolls < 900, "Unexpected berry drop rate: " + berryRolls);
         h.assertTrue(tallRolls > 500 && tallRolls < 900, "Tall grass did not yield one normal berry roll");
-        h.assertTrue(fiberRolls > 700 && fiberRolls < 1100, "Unexpected plant fiber drop rate: " + fiberRolls);
+        h.assertTrue(fiberRolls == 2000, "Grass should yield fiber on every break: " + fiberRolls);
         h.assertTrue(seeds > 0, "Vanilla seed drops were lost");
         var dirt = Block.getDrops(Blocks.GRASS_BLOCK.defaultBlockState(), world, pos, null, null, ItemStack.EMPTY);
         h.assertTrue(dirt.stream().noneMatch(ArkGameTests::berry), "Grass blocks should not drop berries");

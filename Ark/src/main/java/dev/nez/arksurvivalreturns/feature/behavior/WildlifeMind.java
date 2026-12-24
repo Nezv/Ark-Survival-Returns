@@ -303,7 +303,9 @@ public final class WildlifeMind {
             offer(board, Option.FIGHT, BrainTuning.CORNERED, Reason.CORNERED);
         // An animal runs from what presses it, and once running keeps going while it remembers why: it has its
         // back to the threat, so losing sight of it is no reason to stop and look.
-        if (aware && (overmatched || timid && o.pressing || state == BehaviorState.FLEE && (timid || !nightHerd)))
+        // A hunter in good shape that was only keeping its distance answers a blow instead of running on.
+        boolean struckStanding = predator && !timid && o.attacked && !overmatched;
+        if (aware && (overmatched || timid && o.pressing || state == BehaviorState.FLEE && (timid || !nightHerd) && !struckStanding))
             offer(board, Option.FLEE, BrainTuning.ESCAPE, Reason.ESCAPE);
         if (nightHerd && aware && (routine.danger || state == BehaviorState.FLEE || (state == BehaviorState.DEFEND && provoked > 0))) {
             boolean stand = o.health >= 0.5 && o.visible && (routine.defended && flight >= 60
@@ -345,7 +347,9 @@ public final class WildlifeMind {
         boolean starving = predator && hunger >= BrainTuning.STARVING
                 && fatigue < (state.sleeping() ? BrainTuning.WAKE_FATIGUE : BrainTuning.DOZE_FATIGUE);
         boolean asleep = state == BehaviorState.SLEEP;
-        boolean maySleep = routine.enabled && routine.sleepWanted && routine.safeToSleep && !starving;
+        // A player at its side is answered before sleep is thought of.
+        boolean maySleep = routine.enabled && routine.sleepWanted && routine.safeToSleep && !starving
+                && !(o.visible && o.intruding && o.playerPrey);
         if (maySleep && (calm == 0 || asleep) && thirst < (asleep ? BrainTuning.URGENT_THIRST : 0.9) && (predator || asleep || hunger < 0.9)
                 && !(state == BehaviorState.DRINK && thirst > BrainTuning.DRINK_STOP)
                 && !(state == BehaviorState.FORAGE && hunger > BrainTuning.GRAZE_STOP))
@@ -419,7 +423,10 @@ public final class WildlifeMind {
             case SLEEP -> new Option[]{Option.SLEEP};
             case HUNT -> new Option[]{Option.PATROL};
             case ROAM -> new Option[0];
-        }) board.computeIfPresent(option, (key, c) -> new Candidate(Math.min(1, c.score + pull), c.state, c.reason));
+        }) board.computeIfPresent(option, (key, c) -> new Candidate(
+                // A search stays calm-day business with the pack behind it: an answer to something sensed outranks it.
+                option == Option.PATROL ? Math.min(c.score + pull, Math.max(c.score, BrainTuning.LINGER - 0.01)) : Math.min(1, c.score + pull),
+                c.state, c.reason));
         if (plan.sentinel(self)) offer(board, Option.WATCH, BrainTuning.SENTINEL, Reason.SENTINEL);
     }
     private static double clamp(double value) { return Double.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.3; }

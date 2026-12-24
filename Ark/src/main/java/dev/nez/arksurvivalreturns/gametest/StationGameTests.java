@@ -185,7 +185,7 @@ final class StationGameTests {
         h.assertTrue(fill(village, 1, berry).isEmpty(), "A village crafting table must not grind Narcotics");
         level.setBlockAndUpdate(table, StationContent.MORTAR_AND_PESTLE.get().defaultBlockState());
         player.getInventory().clearContent();
-        player.getInventory().setItem(0, new ItemStack(berry, 4));
+        player.getInventory().setItem(0, new ItemStack(berry, 5));
         player.experienceLevel = 99;
         dev.nez.arksurvivalreturns.feature.levels.ArkLevels.setLevel(player, 50);
         player.setPos(table.getX() + .5, table.getY() + 1, table.getZ() + .5);

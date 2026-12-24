@@ -21,7 +21,8 @@ public final class Scoring {
     }
 
     public static double hunt(double wish) { return HUNT + HUNT_WISH * wish; }
-    public static double patrol(double wish) { return PATROL + PATROL_WISH * wish; }
+    /** Searching is calm-day business: never worth more than an answer to something sensed. */
+    public static double patrol(double wish) { return Math.min(PATROL + PATROL_WISH * wish, LINGER - 0.01); }
     public static double drink(double thirst) { return DRINK + THIRST_PULL * Curves.logistic(thirst, THIRST_MIDDLE, THIRST_STEEPNESS); }
     public static double seekWater(double thirst) { return SEEK_WATER + THIRST_PULL * Curves.logistic(thirst, THIRST_MIDDLE, THIRST_STEEPNESS); }
     public static double graze(double hunger, Personality who) { return GRAZE + GRAZE_HUNGER * Curves.clamp(hunger * who.appetite()); }

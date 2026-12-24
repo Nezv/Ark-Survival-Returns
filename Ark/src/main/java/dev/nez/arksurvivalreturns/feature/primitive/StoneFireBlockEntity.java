@@ -48,12 +48,16 @@ public final class StoneFireBlockEntity extends BlockEntity {
     /** One game tick; public so the headless suite can drive it deterministically. */
     public void step() {
         if (!isLit()) return;
+        cook();
+        // The last tick of fuel cooks too: one log finishes one piece of meat.
         if (--burnTicks <= 0) {
             burnTicks = 0;
             cookTicks = 0;
             setChanged();
-            return;
-        }
+        } else if (burnTicks % 200 == 0) setChanged();
+    }
+
+    private void cook() {
         ItemStack raw = items.get(SPIT);
         if (!raw.isEmpty() && !getBlockState().getValue(StoneFireBlock.POT)) {
             var recipe = recipe(raw);
@@ -62,7 +66,6 @@ public final class StoneFireBlockEntity extends BlockEntity {
             if (++cookTicks >= total) finish(recipe.get());
             else if (cookTicks == total / 2 || cookTicks == 1) setChanged();
         }
-        if (burnTicks % 200 == 0) setChanged();
     }
 
     private void finish(RecipeHolder<CampfireCookingRecipe> recipe) {

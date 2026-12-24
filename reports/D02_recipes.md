@@ -23,7 +23,6 @@ A Rock Pickaxe costs four rocks, three twigs and ten fiber in the inventory. The
 ### Open
 
 - Time both players to their first pickaxe in fresh chunks. Existing chunks retain their rocks and saved server settings can override the new defaults.
-- The final test pass should update the old grass check in ArkGameTests.java to expect fiber on all 2,000 rolls.
 
 ## S02 · Benches & Levels
 > 2026-12-23 · #219
@@ -72,7 +71,7 @@ Bread, paper, glass panes and hay bales all open at level 2. The stonecutter, St
 ## S03 · Progression Check
 > 2026-12-23 · #224
 
-All eleven milestones fit the simulated budgets with P23 costs unchanged. Two server tests cover the route from empty bags to a bow and eight arrows, but neither has run yet.
+All eleven milestones fit the simulated budgets with P23 costs unchanged. Two server tests cover the route from empty bags to a bow and eight arrows, and both pass.
 
 ### Details
 
@@ -87,7 +86,7 @@ All eleven milestones fit the simulated budgets with P23 costs unchanged. Two se
 
 ### Open
 
-- Run both tests in the combined server pass and check elapsed time against 60 seconds. Only a shortage of random twig drops allows a fresh start, up to four attempts on separate ground.
+- `first_hour` may start afresh only when random twig drops run short, up to four times on separate ground.
 - Time the Working Station and Mattress in play. The simulation leaves about 19 and 8 seconds to spare. The server route skips travel and mining delays, uses a stationary animal and advances cooking directly.
 
 ## S04 · Bench Screen
