@@ -161,9 +161,13 @@ public final class SessionWriter {
         }
         Path file = rows == 0 ? null : compressed ? archive : raw;
         result = new Result(file, rows, bytes, dropped.get(), firstSeq, lastSeq, compressed, failure);
-        finished.countDown();
+        // Whoever waits for the end finds the listener told already.
         var callback = listener;
-        if (callback != null) callback.accept(result);
+        try {
+            if (callback != null) callback.accept(result);
+        } finally {
+            finished.countDown();
+        }
     }
 
     private static void write(OutputStream out, StringBuilder line, Row row) throws IOException {

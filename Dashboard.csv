@@ -295,3 +295,15 @@ Open: profile the WorkstationMenu/WorkstationView traffic on a dedicated server 
 Integration,I15,GeckoLib (creature models),"GeckoLib 5.5.2 is in the Modrinth export: every Ark creature is a GeckoLib model, and the pack did not start without it. It ships untouched under its own name, downloaded by the launcher from Modrinth; a dev run gets it from Gradle, so it is pinned for the pack alone in Ark/config/pack-mods.lock.json.",Nez,Claude Fable 5.2,"Implemented; the pack builds with it (index entry, client and server), unverified in an instance.
 2026-11-14 (Claude Fable 5.2): added on the user's request; build_pack.py reads the jar from the Gradle cache by its hash, or downloads it.
 Open: keep the pin in step with gradle.properties geckolib_version."
+Analysis,A04,Wildlife and recipe audit of the played session,"What made the two-player session of 2026-11-14 feel lifeless and blocked, measured from its save, the recorded sessions and the sources. The findings are in reports/D01_wildlife.md and reports/D02_recipes.md, a section for each theme, and each one is handed to a worker.",User,Claude Opus 5.6,"In production: audit done; the repairs are P00, P21, C05, P23, B13, F45, F46 and C12.
+2026-12-23 (Claude Opus 5.6): the causes found are hunting allowed at night only, no commitment in decisions, one kill in two game days, a pickaxe behind two benches, ARK costs on Minecraft yields and a playthrough test that lifts every gate.
+Open: nothing of it is repaired yet."
+Feature,F45,Carcasses,"The body of an animal killed by another animal stays on the ground as food: hunters eat from it until it is gone or has rotted, and a player can take what is left. Kills by players and tames drop their loot as before.",User,,"Planned.
+Open: everything."
+Feature,F46,Progression check,"python Ark/tools/progression_audit.py plays the recipe tree from bare hands without the game: real yields, real levels and no gate lifted. It fails when an item takes too long, needs too many benches or cannot be reached, and it replaces the playthrough run (F43) as the test of progression.",User,,"Planned.
+Open: everything."
+Change,C12,Gathering yields that match the Ark costs,"Hands and tools gather enough for the Ark-scaled recipes (P23): the flint knife cuts more fiber, leaves give more twigs and loose rocks lie closer together.",User,,"Planned.
+Open: everything."
+Fix,X12,"Minecraft files restored, recorder's end reported in order","The build works again on this PC: Gradle, the decompiled Minecraft and the client assets were lost with Gradle's folder on 2026-12-17 and are downloaded again at the same versions. The session recorder tells its listener that a file is saved before it says it has finished.",User,Claude Opus 5.6,"Implemented; the mod compiles, 148 of 149 unit tests pass.
+2026-12-23 (Claude Opus 5.6): files restored; SessionWriter calls back before it lets go of whoever waits.
+Open: NighttimeMindTest still expects the hunters' appetite from before C10 (P00); the game and its GameTests were not started."
