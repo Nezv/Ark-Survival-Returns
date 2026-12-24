@@ -302,8 +302,9 @@ Open: nothing of it is repaired yet."
 Feature,F45,Carcasses,"The body of a wild animal killed by another wild animal stays as a carcass until it is eaten, taken or ten minutes old; a player right-clicks or hits it for what is left, in full with a knife or axe and half without. Kills by players and tames drop their loot as before.",User,Claude Sonnet 5.6,"Implemented; compiles, unit tests of the rules pass, GameTests written and not run, not seen in the game.
 2026-12-23 (Claude Sonnet 5.6): the carcass, its API for hunters and four GameTests added.
 Open: hunters do not eat from it yet, and dead flyers and swimmers keep a living animation."
-Feature,F46,Progression check,"python Ark/tools/progression_audit.py plays the recipe tree from bare hands without the game: real yields, real levels and no gate lifted. It fails when an item takes too long, needs too many benches or cannot be reached, and it replaces the playthrough run (F43) as the test of progression.",User,,"Planned.
-Open: everything."
+Feature,F46,Progression check,"python Ark/tools/progression_audit.py estimates solo and shared progression from bare hands through bronze. It replaces F43 for progression checks and fails on unreachable milestones or exceeded solo time and bench budgets.",User,Codex,"Verified offline.
+2026-12-23 Codex checked the current route, the played pickaxe failure and the fault injections.
+Open: confirm the tight Working Station and Mattress timings in play; the list of unreachable items is partial, since not every natural source is modelled."
 Change,C12,Gathering yields that match the Ark costs,"Hands and tools gather enough for the Ark-scaled recipes (P23): the flint knife cuts more fiber, leaves give more twigs and loose rocks lie closer together.",User,,"Planned.
 Open: everything."
 Fix,X12,"Minecraft files restored, recorder's end reported in order","The build works again on this PC: Gradle, the decompiled Minecraft and the client assets were lost with Gradle's folder on 2026-12-17 and are downloaded again at the same versions. The session recorder tells its listener that a file is saved before it says it has finished.",User,Claude Opus 5.6,"Implemented; the mod compiles, 148 of 149 unit tests pass.

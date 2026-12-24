@@ -1,0 +1,73 @@
+{
+  "Stone Hatchet": {
+    "minutes": 3,
+    "benches": 0,
+    "goals": {
+      "arksurvivalreturns:stone_hatchet": 1
+    }
+  },
+  "Rock Pickaxe": {
+    "minutes": 5,
+    "benches": 0,
+    "goals": {
+      "arksurvivalreturns:rock_pickaxe": 1
+    }
+  },
+  "Stone Fire with cooked meat": {
+    "minutes": 10,
+    "benches": 0,
+    "goals": {
+      "arksurvivalreturns:cooked_herbivore_meat": 1
+    }
+  },
+  "Working Station": {
+    "minutes": 10,
+    "benches": 0,
+    "goals": {
+      "arksurvivalreturns:working_station": 1
+    }
+  },
+  "Mattress": {
+    "minutes": 12,
+    "goals": {
+      "arksurvivalreturns:mattress": 1
+    }
+  },
+  "Armoury": {
+    "minutes": 18,
+    "goals": {
+      "arksurvivalreturns:armoury": 1
+    }
+  },
+  "Bow and 8 arrows": {
+    "minutes": 25,
+    "goals": {
+      "minecraft:bow": 1,
+      "minecraft:arrow": 8
+    }
+  },
+  "Mortar and Pestle with narcotics": {
+    "minutes": 40,
+    "goals": {
+      "arksurvivalreturns:narcotics": 1
+    }
+  },
+  "First knockout tame": {
+    "minutes": 60,
+    "goals": {
+      "tame": 1
+    }
+  },
+  "Primitive Forge": {
+    "minutes": 70,
+    "goals": {
+      "arksurvivalreturns:primitive_forge": 1
+    }
+  },
+  "First Bronze Ingot": {
+    "minutes": 85,
+    "goals": {
+      "arksurvivalreturns:bronze_ingot": 1
+    }
+  }
+}

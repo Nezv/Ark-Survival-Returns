@@ -38,21 +38,39 @@ Audit: about 140 items have no bench at all, and the top gates ask for experienc
 | A log on the Primitive Forge | always goes in to be smelted, never as fuel |
 
 ## S03 · Progression Check
-> 2026-12-23
+> 2026-12-23 · #220
 
-Audit: the playthrough test could not see what stopped you. It takes away every obstacle a player meets.
+All eleven solo milestones fit their budgets on the current tree. The Rock Pickaxe takes an estimated 2.84 minutes with no bench, while the played tree needs two benches and 12.49 minutes.
 
 ### Details
 
-| What the test does | What it hides |
-|---|---|
-| Puts each block beside the player and puts it back after every break | how rare rocks are and how far you walk |
-| Lifts the player over any level gate (437,286 XP given, 5,514 earned) | gates that are too high |
-| Hunts level 1 animals; the first zone has levels 30 – 70 | what a real hunt costs and pays |
-| Has no limit on benches or minutes before a tool | the pickaxe behind two benches |
-| Moved items in and out of crates 9,824 times in its last run (95 % of its events) | its own time: 50 minutes, unfinished |
+| Milestone | Solo min | Pair min | Solo limit | Prior benches | Level needed / held | Raw materials spent since previous step | Slowest solo task |
+|---|---:|---:|---:|---:|---:|---|---|
+| Stone Hatchet | 1.46 | 0.76 | 3 | 0 | 0 / 2 | 2 rocks, 3 sticks, 8 fiber | Leaves |
+| Rock Pickaxe | 2.84 | 1.66 | 5 | 0 | 0 / 2 | 4 rocks, 3 sticks, 10 fiber | Grass |
+| Lit Stone Fire and cooked meat | 7.65 | 5.52 | 10 | 0 | 0 / 4 | 10 rocks, 12 sticks, 14 fiber, 1 meat, 1 log | Leaves |
+| Working Station | 9.69 | 7.56 | 10 | 0 | 0 / 4 | 10 fiber, 7 logs | Logs |
+| Mattress | 11.86 | 9.42 | 12 | 1 | 0 / 4 | 2 rocks, 7 sticks, 32 fiber | Leaves |
+| Armoury | 15.10 | 12.45 | 18 | 1 | 0 / 4 | 6 rocks, 12 fiber, 10 logs | Logs |
+| Bow and 8 arrows | 17.78 | 15.03 | 25 | 2 | 3 / 4 | 4 rocks, 12 sticks, 28 fiber | Leaves |
+| Mortar and Pestle with narcotics | 21.09 | 17.84 | 40 | 3 | 0 / 5 | 2 rocks, 20 cobblestone, 2 leather, 5 narcoberries | Hunt |
+| Knockout tame of a Triceratops | 24.57 | 20.82 | 60 | 3 | 4 / 8 | 8 amarberries | Feeding |
+| Primitive Forge | 33.06 | 27.30 | 70 | 3 | 0 / 8 | 14 rocks, 12 sticks, 22 fiber, 40 cobblestone, 3 leather, 16 clay balls | Hunt |
+| Bronze Ingot | 36.67 | 30.90 | 85 | 4 | 5 / 8 | 4 logs, 3 raw copper, 1 raw tin | Tin |
 
-It also reported diamond as impossible because its own planner went in a circle.
+Times accumulate in table order. The first four goals allow zero prior benches. The player crafts a flint knife after the pickaxe, replaces broken tools and spends stored arrows and narcotics on the tame. The pair shares supplies and splits searches and hand gathering while one player handles tools, crafting and kills.
+
+| Command after `python Ark/tools/progression_audit.py` | Exit | Seconds | Result |
+|---|---:|---:|---|
+| No arguments | 0 | 9.73 | No gate exceeded earned levels on arrival |
+| `--ref 0df09f86` | 1 | 9.79 | Pickaxe exceeds both limits |
+| `--self-test` | 0 | 7.71 | Detected missing pickaxe, fiber and rocks, raised gate, forge cycle and axe cycle |
+
+### Open
+
+- Check the Working Station and Mattress in a fresh session. Their margins are about 19 and 8 seconds. Walking and gathering use both recorded sessions, but local terrain, bad luck, deaths and failed hunts can erase those margins.
+- Treat unreachable items as gaps in the modeled sources. The audit covers the opening route, a subset of natural drops and machine recipes, and successful hunts. It does not search every biome, chest, animal or alternate recipe.
+- The orchestrator repeated all three commands on Python 3.12 with the same results. The game was not started.
 
 ## S04 · Bench Screen
 > 2026-12-23 · #221
