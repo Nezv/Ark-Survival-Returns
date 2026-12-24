@@ -70,39 +70,25 @@ Bread, paper, glass panes and hay bales all open at level 2. The stonecutter, St
 - Revisit the Diamond path when steel ships.
 
 ## S03 · Progression Check
-> 2026-12-23 · #220
+> 2026-12-23 · #224
 
-All eleven solo milestones fit their budgets on the current tree. The Rock Pickaxe takes an estimated 2.84 minutes with no bench, while the played tree needs two benches and 12.49 minutes.
+All eleven milestones fit the simulated budgets with P23 costs unchanged. Two server tests cover the route from empty bags to a bow and eight arrows, but neither has run yet.
 
 ### Details
 
-| Milestone | Solo min | Pair min | Solo limit | Prior benches | Level needed / held | Raw materials spent since previous step | Slowest solo task |
-|---|---:|---:|---:|---:|---:|---|---|
-| Stone Hatchet | 1.46 | 0.76 | 3 | 0 | 0 / 2 | 2 rocks, 3 sticks, 8 fiber | Leaves |
-| Rock Pickaxe | 2.84 | 1.66 | 5 | 0 | 0 / 2 | 4 rocks, 3 sticks, 10 fiber | Grass |
-| Lit Stone Fire and cooked meat | 7.65 | 5.52 | 10 | 0 | 0 / 4 | 10 rocks, 12 sticks, 14 fiber, 1 meat, 1 log | Leaves |
-| Working Station | 9.69 | 7.56 | 10 | 0 | 0 / 4 | 10 fiber, 7 logs | Logs |
-| Mattress | 11.86 | 9.42 | 12 | 1 | 0 / 4 | 2 rocks, 7 sticks, 32 fiber | Leaves |
-| Armoury | 15.10 | 12.45 | 18 | 1 | 0 / 4 | 6 rocks, 12 fiber, 10 logs | Logs |
-| Bow and 8 arrows | 17.78 | 15.03 | 25 | 2 | 3 / 4 | 4 rocks, 12 sticks, 28 fiber | Leaves |
-| Mortar and Pestle with narcotics | 21.09 | 17.84 | 40 | 3 | 0 / 5 | 2 rocks, 20 cobblestone, 2 leather, 5 narcoberries | Hunt |
-| Knockout tame of a Triceratops | 24.57 | 20.82 | 60 | 3 | 4 / 8 | 8 amarberries | Feeding |
-| Primitive Forge | 33.06 | 27.30 | 70 | 3 | 0 / 8 | 14 rocks, 12 sticks, 22 fiber, 40 cobblestone, 3 leather, 16 clay balls | Hunt |
-| Bronze Ingot | 36.67 | 30.90 | 85 | 4 | 5 / 8 | 4 logs, 3 raw copper, 1 raw tin | Tin |
-
-Times accumulate in table order. The first four goals allow zero prior benches. The player crafts a flint knife after the pickaxe, replaces broken tools and spends stored arrows and narcotics on the tame. The pair shares supplies and splits searches and hand gathering while one player handles tools, crafting and kills.
-
-| Command after `python Ark/tools/progression_audit.py` | Exit | Seconds | Result |
-|---|---:|---:|---|
-| No arguments | 0 | 9.73 | No gate exceeded earned levels on arrival |
-| `--ref 0df09f86` | 1 | 9.79 | Pickaxe exceeds both limits |
-| `--self-test` | 0 | 7.71 | Detected missing pickaxe, fiber and rocks, raised gate, forge cycle and axe cycle |
+| Check | Target | Result |
+|---|---|---|
+| Solo simulation | Hatchet by 3 minutes, pickaxe by 5 without a bench | 1.46 and 2.84 minutes |
+| Solo simulation | Fire and cooked meat by 10, Working Station by 10, Mattress by 12 | 7.65, 9.69 and 11.86 minutes |
+| Solo simulation | Armoury by 18, bow and arrows by 25, Bronze Ingot by 85 | 15.10, 17.78 and 36.67 minutes |
+| Audit controls | Reject missing sources, raised gate and recipe cycles | All six caught. The reference tree failed at 12.49 minutes and two benches for the pickaxe. |
+| `first_hour` | Level zero, survival, keepInventory off, level gates on | Requires a hatchet within 25 breaks and a bench-free pickaxe within 60, then cobblestone, a Parasaur kill, lit fire, cooked meat, both benches and archery gear |
+| `first_hour_catches` | Hide the pickaxe offer or discard grass fiber | Must stop at the pickaxe or the first hatchet craft respectively |
 
 ### Open
 
-- Check the Working Station and Mattress in a fresh session. Their margins are about 19 and 8 seconds. Walking and gathering use both recorded sessions, but local terrain, bad luck, deaths and failed hunts can erase those margins.
-- Treat unreachable items as gaps in the modeled sources. The audit covers the opening route, a subset of natural drops and machine recipes, and successful hunts. It does not search every biome, chest, animal or alternate recipe.
-- The orchestrator repeated all three commands on Python 3.12 with the same results. The game was not started.
+- Run both tests in the combined server pass and check elapsed time against 60 seconds. Only a shortage of random twig drops allows a fresh start, up to four attempts on separate ground.
+- Time the Working Station and Mattress in play. The simulation leaves about 19 and 8 seconds to spare. The server route skips travel and mining delays, uses a stationary animal and advances cooking directly.
 
 ## S04 · Bench Screen
 > 2026-12-23 · #221
