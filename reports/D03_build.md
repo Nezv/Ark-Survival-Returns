@@ -17,7 +17,7 @@ The mod builds and every unit test passes. On the game's test server 167 of 170 
 
 | Failed in run 4 | Fix made afterwards | Checked |
 |---|---|---|
-| `behavior`, `nighttime` | a pack's shared plan no longer lifts searching above what a hunter has just sensed | new unit test, fails without the fix |
+| `behavior`, `nighttime` | a pack's shared plan no longer lifts searching above what a hunter has just sensed | `behavior`: a new unit test fails without the fix; `nighttime`: the same cause as read from the code, not reproduced |
 | `spawn_pipeline` | the test now fixes its danger zone instead of taking the one its floor lands in | compiles only |
 
 | New server tests (runs 2 to 4) | Result |
