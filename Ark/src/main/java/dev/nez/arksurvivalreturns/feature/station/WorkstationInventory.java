@@ -3,6 +3,8 @@ package dev.nez.arksurvivalreturns.feature.station;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import dev.nez.arksurvivalreturns.feature.inventory.SidePockets;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,36 +22,61 @@ import net.minecraft.world.item.alchemy.Potions;
  * the player carries apart from the worn gear: the inventory's 36 slots, then the six side pockets.
  */
 public record WorkstationInventory(List<ItemStack> stacks, List<String> selectors, int[] available, int[] cost, boolean[][] matches) {
-    public static boolean matches(ItemStack stack, String selector) {
-        if (stack.isEmpty()) return false;
-        if (selector.equals("minecraft:water_bottle")) {
+    /** Each item or tag named by a cost, looked up once. Tag membership is still asked of the stack, so reloads count. */
+    private static final Map<String, Predicate<ItemStack>> SELECTORS = new ConcurrentHashMap<>();
+    private static Predicate<ItemStack> selector(String selector) { return SELECTORS.computeIfAbsent(selector, WorkstationInventory::resolve); }
+    private static Predicate<ItemStack> resolve(String selector) {
+        if (selector.equals("minecraft:water_bottle")) return stack -> {
             var contents = stack.get(DataComponents.POTION_CONTENTS);
             return stack.is(Items.POTION) && contents != null && contents.is(Potions.WATER);
+        };
+        if (selector.startsWith("#")) {
+            var tag = TagKey.create(Registries.ITEM, Identifier.parse(selector.substring(1)));
+            return stack -> stack.is(tag);
         }
-        if (selector.startsWith("#")) return stack.is(TagKey.create(Registries.ITEM, Identifier.parse(selector.substring(1))));
         var id = Identifier.tryParse(selector);
-        return id != null && BuiltInRegistries.ITEM.containsKey(id) && stack.is(BuiltInRegistries.ITEM.getValue(id));
+        if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) return stack -> false;
+        var item = BuiltInRegistries.ITEM.getValue(id);
+        return stack -> stack.is(item);
     }
+    public static boolean matches(ItemStack stack, String selector) { return !stack.isEmpty() && selector(selector).test(stack); }
     /** The live stacks a craft can pay from, in payment slot order. */
-    private static List<ItemStack> carried(Player player) {
+    public static List<ItemStack> carried(Player player) {
         List<ItemStack> out = new ArrayList<>(player.getInventory().getNonEquipmentItems());
         out.addAll(SidePockets.of(player).stacks());
         return out;
     }
-    public static int count(Player player, String selector) {
+    /** All that the matching above can see of these stacks: equal fingerprints give equal answers. */
+    public static int[] fingerprint(List<ItemStack> stacks) {
+        int[] out = new int[stacks.size() * 3];
+        for (int slot = 0; slot < stacks.size(); slot++) {
+            ItemStack stack = stacks.get(slot);
+            if (stack.isEmpty()) continue;
+            out[slot * 3] = BuiltInRegistries.ITEM.getId(stack.getItem());
+            out[slot * 3 + 1] = stack.getCount();
+            out[slot * 3 + 2] = matches(stack, "minecraft:water_bottle") ? 1 : 0;
+        }
+        return out;
+    }
+    public static int count(List<ItemStack> stacks, String selector) {
+        var wanted = selector(selector);
         int count = 0;
-        for (ItemStack stack : carried(player)) if (matches(stack, selector)) count += stack.getCount();
+        for (ItemStack stack : stacks) if (!stack.isEmpty() && wanted.test(stack)) count += stack.getCount();
         return count;
     }
+    /** How many times these stacks pay the price, without copying them. */
+    public static int maxCrafts(List<ItemStack> stacks, Map<String, Integer> price) { return of(stacks, price).maxCrafts(); }
     public static WorkstationInventory read(Player player, Map<String, Integer> price) {
-        List<ItemStack> live = carried(player);
-        int size = live.size();
-        List<ItemStack> stacks = new ArrayList<>(); int[] available = new int[size];
-        for (int slot = 0; slot < size; slot++) { stacks.add(live.get(slot).copy()); available[slot] = stacks.get(slot).getCount(); }
+        return of(carried(player).stream().map(ItemStack::copy).toList(), price);
+    }
+    private static WorkstationInventory of(List<ItemStack> stacks, Map<String, Integer> price) {
+        int size = stacks.size(); int[] available = new int[size];
+        for (int slot = 0; slot < size; slot++) available[slot] = stacks.get(slot).getCount();
         var selectors = new ArrayList<>(price.keySet()); int[] cost = new int[selectors.size()]; boolean[][] matches = new boolean[cost.length][size];
         for (int r = 0; r < cost.length; r++) {
             cost[r] = price.get(selectors.get(r));
-            for (int slot = 0; slot < size; slot++) matches[r][slot] = matches(stacks.get(slot), selectors.get(r));
+            var wanted = selector(selectors.get(r));
+            for (int slot = 0; slot < size; slot++) matches[r][slot] = !stacks.get(slot).isEmpty() && wanted.test(stacks.get(slot));
         }
         return new WorkstationInventory(stacks, selectors, available, cost, matches);
     }

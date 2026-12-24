@@ -1,6 +1,7 @@
 package dev.nez.arksurvivalreturns.client;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -90,6 +91,14 @@ public final class WorkstationView {
     private boolean pressedWell;
     private long lastTime;
     private double accumulator;
+    // Kept between frames. What depends on the bags lives in answers, over a copy of them taken when they last changed.
+    private final WorkstationPayment.Answers answers = new WorkstationPayment.Answers();
+    private List<ItemStack> bags = List.of();
+    private int lookedTick;
+    private final Map<String, ItemStack> icons = new HashMap<>();
+    private final Map<String, String> names = new HashMap<>(), fitted = new HashMap<>();
+    private final Map<String, Integer> colors = new HashMap<>();
+    private final Map<Integer, Identifier> shapes = new HashMap<>();
 
     /** title: the panel's heading; null shows the station's own. */
     public WorkstationView(Assets assets, WorkstationStyle style, Host host, String title) {
@@ -108,6 +117,8 @@ public final class WorkstationView {
         pressed = dragging = hovered = null; pressedWidget = hot = null; amount = 1;
         lastTime = 0; accumulator = 0;
         flies.clear(); note = null;
+        // A new snapshot may follow reloaded recipes, tags or names.
+        answers.clear(); lookedTick = -1; icons.clear(); names.clear(); fitted.clear(); colors.clear();
     }
     public void crafted(WorkstationPayload.Result packet) {
         if (graph == null || packet.containerId() != host.containerId()) return;
@@ -128,7 +139,7 @@ public final class WorkstationView {
         var a = graph.area; return x >= a.x() && x < a.x() + a.w() && y >= a.y() && y < a.y() + a.h();
     }
     private Widget widgetAt(double x, double y) { return widgets.stream().filter(w -> w.box.contains(x, y)).findFirst().orElse(null); }
-    private int color(String key) { return hex(style.palette().get(key)); }
+    private int color(String key) { return colors.computeIfAbsent(key, k -> hex(style.palette().get(k))); }
     static int hex(String value) { return (int) (Long.parseLong(value.substring(1), 16) | (value.length() == 7 ? 0xff000000L : 0)); }
     private static int opacity(int color, double alpha) { return (color & 0xffffff) | ((int) Math.round((color >>> 24) * alpha) << 24); }
     private static int mix(int a, int b, double t) {
@@ -140,12 +151,22 @@ public final class WorkstationView {
     private void fill(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, String key) { g.fill(x0, y0, x1, y1, color(key)); }
     private void text(GuiGraphicsExtractor g, String value, int x, int y, int color, boolean shadow) { g.text(font, value, x, y, color, shadow); }
     private String fit(String value, int width) {
+        if (fitted.size() > 256) fitted.clear();
+        return fitted.computeIfAbsent(width + ":" + value, key -> shorten(value, width));
+    }
+    private String shorten(String value, int width) {
         if (font.width(value) <= width) return value;
         while (value.length() > 1 && font.width(value + "...") > width) value = value.substring(0, value.length() - 1);
         return value.stripTrailing() + "...";
     }
     private ItemStack icon(String selector) {
         if (selector == null) return ItemStack.EMPTY;
+        // Not computeIfAbsent: a tag's icon asks for another icon while this one is being made.
+        ItemStack icon = icons.get(selector);
+        if (icon == null) icons.put(selector, icon = makeIcon(selector));
+        return icon;
+    }
+    private ItemStack makeIcon(String selector) {
         if (selector.equals("minecraft:water_bottle")) return PotionContents.createItemStack(Items.POTION, Potions.WATER);
         if (selector.startsWith("#")) {
             var display = tags.get(selector);
@@ -157,6 +178,11 @@ public final class WorkstationView {
         return id != null && BuiltInRegistries.ITEM.containsKey(id) ? new ItemStack(BuiltInRegistries.ITEM.getValue(id)) : ItemStack.EMPTY;
     }
     private String name(String selector) {
+        String name = names.get(selector);
+        if (name == null) names.put(selector, name = makeName(selector));
+        return name;
+    }
+    private String makeName(String selector) {
         if (selector.startsWith("#")) {
             var display = tags.get(selector);
             if (display != null) return display.name;
@@ -174,11 +200,22 @@ public final class WorkstationView {
     private String title(Node n) { return n.kind.equals("category") ? n.cat.title() : n.kind.equals("group") ? n.entry.title() : name(nodeId(n)); }
     private String variantName(Node n) { return n.item.name() == null ? name(n.item.item()) : n.item.name(); }
     /** Everything the player carries that a craft can pay from: the inventory and its side pockets. */
-    private int have(String selector) { return WorkstationInventory.count(minecraft.player, selector); }
-    private int max(Node n) { return WorkstationInventory.read(minecraft.player, n.item.cost()).maxCrafts(); }
+    private int have(String selector) { return answers().get(selector, () -> WorkstationInventory.count(bags, selector)); }
+    private int max(Node n) { return max(n.item); }
+    private int max(WorkstationDefinition.Variant variant) { return answers().get(variant.cost(), () -> WorkstationInventory.maxCrafts(bags, variant.cost())); }
+    /** Looks at the bags once a game tick; every answer stands until something in them changes. */
+    private WorkstationPayment.Answers answers() {
+        var player = minecraft.player;
+        if (player.tickCount != lookedTick) {
+            lookedTick = player.tickCount;
+            var live = WorkstationInventory.carried(player);
+            if (answers.look(WorkstationInventory.fingerprint(live))) bags = live.stream().map(ItemStack::copy).toList();
+        }
+        return answers;
+    }
     private boolean enough(Node n) { return have(nodeId(n)) >= n.need * amount; }
     private void shape(GuiGraphicsExtractor g, int radius, int thickness, int color) {
-        var texture = ArkSurvivalReturns.id("textures/gui/workstation/shapes/" + radius + "_" + thickness + ".png");
+        var texture = shapes.computeIfAbsent(radius * 16 + thickness, key -> ArkSurvivalReturns.id("textures/gui/workstation/shapes/" + radius + "_" + thickness + ".png"));
         g.blit(RenderPipelines.GUI_TEXTURED, texture, -radius, -radius, 0f, 0f, radius * 2, radius * 2, radius * 2, radius * 2, color);
     }
 
@@ -289,7 +326,8 @@ public final class WorkstationView {
         for (var price : sel.item.cost().entrySet()) {
             int missing = price.getValue() * times - have(price.getKey()); if (missing > 0) return "Missing " + missing + " " + name(price.getKey());
         }
-        return WorkstationInventory.read(minecraft.player, sel.item.cost()).plan(times) == null ? "Missing ingredients" : "";
+        // Stacks wanted by two costs: each selector may be there while both together are not.
+        return max(sel) < times ? "Missing ingredients" : "";
     }
     private void drawBar(GuiGraphicsExtractor g) {
         widgets.clear(); int y = (int) (graph.area.y() + graph.area.h()), right = (int) width() - 8;
@@ -414,7 +452,7 @@ public final class WorkstationView {
     private void autoVariant(Node node) {
         if (node.entry.variants().size() < 2 || max(node) > 0) return;
         for (int i = 0; i < node.entry.variants().size(); i++) {
-            if (WorkstationInventory.read(minecraft.player, node.entry.variants().get(i).cost()).maxCrafts() > 0) {
+            if (max(node.entry.variants().get(i)) > 0) {
                 graph.setVariant(node, i);
                 return;
             }

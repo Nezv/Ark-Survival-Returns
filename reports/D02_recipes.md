@@ -55,13 +55,38 @@ Audit: the playthrough test could not see what stopped you. It takes away every 
 It also reported diamond as impossible because its own planner went in a circle.
 
 ## S04 · Bench Screen
-> 2026-12-23
+> 2026-12-23 · #221
 
-Audit: the lag is not the network. On every frame, for every recipe on screen, the bench copies the whole inventory and searches for how many you can make.
+The bench screen and the inventory's crafting graph now work out how many you can make only when what you carry changes, not on every frame. In the calculation alone that is about 35 ms a frame before and under 0.01 ms now; nobody has yet seen it in the game.
 
 ### Details
 
-| Thing | Where |
+| Time per frame, 60 recipes on full bags | |
 |---|---|
-| Called per recipe, per frame | `WorkstationView.drawNode` → `max(n)` |
-| What each call does | copies 42 stacks, looks up every tag, runs a max-flow search several times |
+| Before | 35.5 ms |
+| Now, in a frame where the bags changed | 0.04 ms |
+| Now, in any other frame | under 0.01 ms |
+
+Measured in a unit test on made-up recipes, without the stack copies and tag tests (both also gone from each frame), so the old screen cost more than shown.
+
+| What | Now |
+|---|---|
+| Bags | looked at once a game tick; answers are kept until an item, a count or a water bottle differs |
+| Costs that share no stack | carried divided by cost; the slow search stays for costs that compete for a stack |
+| Items and tags named by costs | looked up once; icons, names, colours and shortened labels are kept |
+| Checks | same answer as the old search on 10,000 random inventories; 600 frames with unchanged bags give one calculation per recipe |
+| Server | checks and pays as before |
+
+| One click on Craft, as a guest on a LAN world (read from the code) | Sent |
+|---|---|
+| To the host | 1 small message |
+| Back | 1 result, then 1 message for each slot that changed, then the inventory's own slots a second time |
+| Extra, only the first time a recipe is made | experience update |
+| Wait before the screen changes | one round trip plus up to about one server tick; the screen predicts nothing |
+
+### Open
+
+- Play it as host and as guest: is it instant with full bags?
+- The click waits for the host. Proposal: flash the recipe and its ingredients on the click, keep the count and the "Crafted" note for the host's answer.
+- Each changed inventory slot is sent twice. Proposal: drop `player.inventoryMenu.broadcastChanges()` at the end of `WorkstationCrafting.craft`, after checking in game that closing the bench still leaves the inventory right. It is a few bytes, not the cause of the lag.
+- Links and the well pattern are still drawn one pixel at a time. If the screen is still slow, draw them in strips.

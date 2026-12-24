@@ -2,6 +2,9 @@ package dev.nez.arksurvivalreturns.feature.station;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.IntSupplier;
 
 /** Integral max flow prevents overlapping item/tag costs from counting a stack twice.
  * Rows are requirements, columns are inventory slots. A failed plan never mutates inventory. */
@@ -42,16 +45,51 @@ public final class WorkstationPayment {
         return new Plan(consumed, allocation);
     }
     public static int maxCrafts(int[] available, int[] cost, boolean[][] matches) {
-        long sum = 0, price = 0;
-        for (int count : available) sum += count;
+        long price = 0;
         for (int count : cost) { if (count <= 0) return 0; price += count; }
         if (price == 0) return 0;
+        // No stack is wanted by two requirements: each one is simply what is carried of it divided by its cost.
+        long best = Integer.MAX_VALUE / price;
+        boolean[] wanted = new boolean[available.length];
+        for (int r = 0; r < cost.length; r++) {
+            long carried = 0;
+            for (int slot = 0; slot < available.length; slot++) {
+                if (!matches[r][slot] || available[slot] <= 0) continue;
+                if (wanted[slot]) return maxByFlow(available, cost, matches);
+                wanted[slot] = true; carried += available[slot];
+            }
+            best = Math.min(best, carried / cost[r]);
+        }
+        return (int) best;
+    }
+    /** The search for costs that compete for a stack: valid for any positive cost. */
+    static int maxByFlow(int[] available, int[] cost, boolean[][] matches) {
+        long sum = 0, price = 0;
+        for (int count : available) sum += count;
+        for (int count : cost) price += count;
         int low = 0, high = (int) Math.min(Integer.MAX_VALUE, sum / price);
         while (low < high) {
             int mid = low + (high - low + 1) / 2;
             if (plan(available, cost, matches, mid) != null) low = mid; else high = mid - 1;
         }
         return low;
+    }
+    /** Numbers worked out from one state of the bags, kept until their fingerprint changes. */
+    public static final class Answers {
+        private final Map<Object, Integer> kept = new HashMap<>();
+        private int[] seen;
+        /** True when the bags differ from the last look, which forgets every answer. */
+        public boolean look(int[] fingerprint) {
+            if (Arrays.equals(seen, fingerprint)) return false;
+            seen = fingerprint.clone(); kept.clear(); return true;
+        }
+        /** The kept answer for this question, worked out only the first time it is asked. */
+        public int get(Object question, IntSupplier work) {
+            Integer answer = kept.get(question);
+            if (answer == null) kept.put(question, answer = work.getAsInt());
+            return answer;
+        }
+        public void clear() { seen = null; kept.clear(); }
     }
     private WorkstationPayment() {}
 }
