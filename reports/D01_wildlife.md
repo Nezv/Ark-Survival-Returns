@@ -42,9 +42,30 @@ Audit: each animal decides alone, and nothing hunts unless a player stands withi
 The leader of a herd is whoever has the lowest entity number, and the herd has no shared plan: it does not walk to water or to new grass together.
 
 ## S03 · Carcasses
-> 2026-12-23
+> 2026-12-23 · #217
 
-Audit: a kill leaves nothing. The body vanishes after one second and the hunter "eats" for five seconds beside empty ground.
+An animal killed by another wild animal now lies where it fell, as food and as leftovers a player can take; this is compiled but has not been seen in the game. Hunters do not eat from it yet. Kills by players and tames work as before.
+
+### Details
+
+| Rule | Value |
+|---|---|
+| Leaves a body | a wild animal killed by a wild animal (the Guardian never) |
+| Food | the species' base health |
+| Loot | nothing at death; right-click or hit the body to take it, and it is gone |
+| With a knife or axe in hand | the share of food still on it, rounded |
+| With anything else | half of that |
+| Rots after | 10 minutes (`carcass.lifetimeMinutes` in the server config), unload and reload included |
+| Pose | the knock-out loop, else the lying or standing sleep; eyes shut, silent, not pushed, not targeted, no health bar |
+| For other code | `Carcasses.is`, `food`, `eat`, `nearest` |
+
+Checked: the mod compiles and the three tests of the food, loot and rot rules pass. The four GameTests (`carcass_kill`, `carcass_eating`, `carcass_loot`, `carcass_player_kill`) are written and registered, not run.
+
+### Open
+
+- Hunters still eat beside nothing: the behaviour code has to walk to `Carcasses.nearest` and call `Carcasses.eat`.
+- Dead flyers and swimmers sink but keep their flying, perching or swimming animation: the `movement` controller in `FlyingCreatureEntity` and `AquaticCreatureEntity` has to hold `carcassClip()` first when `isCarcass()`.
+- Nobody has seen a carcass in the game: pose, size of the click box and how the loot reaches the player are unjudged.
 
 ## S04 · Population
 > 2026-12-23 · #218

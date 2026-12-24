@@ -35,6 +35,10 @@ public final class ArkGameTests {
         FUNCTIONS.register("audit_downed_progress", () -> AuditGameTests::downedAndProgress);
         FUNCTIONS.register("audit_resting_body", () -> AuditGameTests::restingBody);
         FUNCTIONS.register("audit_tribe_map", () -> AuditGameTests::tribeMap);
+        FUNCTIONS.register("carcass_kill", () -> CarcassGameTests::kill);
+        FUNCTIONS.register("carcass_eating", () -> CarcassGameTests::eating);
+        FUNCTIONS.register("carcass_loot", () -> CarcassGameTests::loot);
+        FUNCTIONS.register("carcass_player_kill", () -> CarcassGameTests::playerKill);
         FUNCTIONS.register("testground_post", () -> TestGroundGameTests::post);
         FUNCTIONS.register("playthrough_economy", () -> PlaythroughGameTests::economy);
         FUNCTIONS.register("sky_beacon_placement", () -> SkyBeaconGameTests::placement);

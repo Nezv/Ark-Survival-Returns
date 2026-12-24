@@ -131,6 +131,7 @@ public final class Config {
     // ----------------------------------------------------------------------------- tech
     public static final ModConfigSpec.BooleanValue TECH_ENABLED, TECH_ANNOUNCE;
     public static final ModConfigSpec.IntValue TECH_SCAN_TICKS;
+    public static final ModConfigSpec.IntValue CARCASS_LIFETIME_MINUTES;
     static {
         var b = new ModConfigSpec.Builder();
         b.push("spawning");
@@ -655,6 +656,10 @@ public final class Config {
         DROP_MAX_DISTANCE = b.comment("And at most this many; only loaded chunks are ever chosen.").defineInRange("maxDistance", 96, 8, 256);
         DROP_FALL_HEIGHT = b.comment("Blocks above its landing place a drop appears at; it comes down three blocks a second.")
                 .defineInRange("fallHeight", 90, 8, 320);
+        b.pop();
+        b.push("carcass");
+        CARCASS_LIFETIME_MINUTES = b.comment("Minutes the body of an animal killed by another animal lies as food before it is gone.")
+                .defineInRange("lifetimeMinutes", 10, 1, 120);
         b.pop();
         SPEC = b.build();
     }

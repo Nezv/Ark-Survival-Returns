@@ -9,6 +9,9 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.LoopType;
 import com.geckolib.util.GeckoLibUtil;
 import dev.nez.arksurvivalreturns.Config;
+import dev.nez.arksurvivalreturns.feature.carcass.CarcassRules;
+import dev.nez.arksurvivalreturns.feature.carcass.Carcasses;
+import dev.nez.arksurvivalreturns.feature.guardian.GuardianDragonEntity;
 import dev.nez.arksurvivalreturns.feature.cargo.CargoProfiles;
 import dev.nez.arksurvivalreturns.feature.companion.CompanionGoal;
 import dev.nez.arksurvivalreturns.feature.mass.MassService;
@@ -51,6 +54,7 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> NIGHT_ACTIVE = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> OVERLOADED = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> CARCASS = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Species species;
     private final CreatureInventory tamingInventory = new CreatureInventory(this);
@@ -100,6 +104,9 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
     private float bodyTurn;
     private BehaviorAction requestedAction = BehaviorAction.IDLE;
     private boolean trampling;
+    /** Server: food left on the carcass and the game tick of the death (feature/carcass/Carcasses). */
+    private double carcassFood;
+    private long carcassDiedAt;
 
     public CreatureEntity(EntityType<? extends CreatureEntity> type, Level level, Species species) {
         super(type, level);
@@ -244,11 +251,87 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
         super.die(source);
     }
 
+    // ----------------------------------------------------------------------------- carcass
+
+    /** Dead and left lying as food; synced to clients. See {@link Carcasses}. */
+    public boolean isCarcass() { return entityData.get(CARCASS); }
+
+    public double carcassFood() { return carcassFood; }
+
+    public void setCarcassFood(double food) { carcassFood = Math.max(0, food); }
+
+    /** A wild animal killed by another wild animal stays; every other death goes as it always did. */
+    private boolean leavesCarcass(net.minecraft.world.damagesource.DamageSource source) {
+        return !isTamed() && !(this instanceof GuardianDragonEntity)
+                && source.getEntity() instanceof CreatureEntity killer && killer != this && !killer.isTamed();
+    }
+
+    private void becomeCarcass() {
+        entityData.set(CARCASS, true);
+        carcassFood = CarcassRules.startFood(species.health);
+        carcassDiedAt = level().getGameTime();
+        pendingStrike = null;
+        stopTriggeredAnim("attack", null);
+        stopTriggeredAnim("reaction", null);
+        getNavigation().stop();
+        setNoGravity(false);
+        Carcasses.index(this);
+    }
+
+    /** Runs only once the death is settled, after its event: the wildlife register has ended the life by now. */
+    @Override protected void dropAllDeathLoot(ServerLevel level, net.minecraft.world.damagesource.DamageSource source) {
+        if (leavesCarcass(source)) becomeCarcass();
+        super.dropAllDeathLoot(level, source);
+    }
+
+    /** A carcass keeps its loot until a player takes it. */
+    @Override protected boolean shouldDropLoot(ServerLevel level) { return !isCarcass() && super.shouldDropLoot(level); }
+
+    /** A carcass neither tips over nor vanishes: it lies until eaten, taken or rotten. */
+    @Override protected void tickDeath() {
+        if (!isCarcass()) {
+            super.tickDeath();
+            return;
+        }
+        deathTime = 0;
+        if (level() instanceof ServerLevel world && !isRemoved()
+                && (carcassFood <= 0 || CarcassRules.rotted(world.getGameTime(), carcassDiedAt, Config.CARCASS_LIFETIME_MINUTES.get()))) discard();
+    }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        super.onSyncedDataUpdated(accessor);
+        // The death event reaches a client a moment before the flag: the fall it began is taken back.
+        if (CARCASS.equals(accessor) && isCarcass()) deathTime = 0;
+    }
+
+    @Override public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        if (!isCarcass()) return super.interact(player, hand, location);
+        if (!level().isClientSide()) Carcasses.claim(this, player);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** A blow takes a carcass's leftovers instead of hurting it. */
+    @Override public boolean skipAttackInteraction(Entity source) {
+        if (!isCarcass() || !(source instanceof Player player)) return super.skipAttackInteraction(source);
+        if (!level().isClientSide()) Carcasses.claim(this, player);
+        return true;
+    }
+
+    /** /kill takes a carcass away. */
+    @Override public void kill(ServerLevel level) {
+        if (isCarcass()) discard();
+        else super.kill(level);
+    }
+
+    @Override public void push(Entity entity) {
+        if (!isCarcass()) super.push(entity);
+    }
+
     /** A lead holds only a tame; a wild animal is never led away on a string (BUG-19). */
     @Override public boolean canBeLeashed() { return isTamed() && !isRidden(); }
 
     /** A body three blocks wide or more is not shoved about by whatever walks into it (BUG-19). */
-    @Override public boolean isPushable() { return super.isPushable() && getBbWidth() < TreeTrample.MIN_WIDTH; }
+    @Override public boolean isPushable() { return !isCarcass() && super.isPushable() && getBbWidth() < TreeTrample.MIN_WIDTH; }
 
     /** Only a conscious, tamed, saddled creature may be controlled. */
     @Override public @Nullable LivingEntity getControllingPassenger() {
@@ -438,7 +521,7 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
     public UUID packId() { return packId; }
     /** Puts this creature in a pack by hand, for trials and tests; a natural spawn gets its pack in finalizeSpawn. */
     public void joinPack(UUID pack) { packId = pack; }
-    public boolean isNaturalWildlife() { return naturalWildlife && !isPersistenceRequired(); }
+    public boolean isNaturalWildlife() { return naturalWildlife && !isPersistenceRequired() && !isCarcass(); }
     public boolean shown() { return shown; }
     public void markShown() { shown = true; }
     /**
@@ -670,6 +753,7 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
         builder.define(ACTION, BehaviorAction.IDLE.ordinal());
         builder.define(NIGHT_ACTIVE, false);
         builder.define(OVERLOADED, false);
+        builder.define(CARCASS, false);
     }
     /**
      * The body follows the facing at the creature's own turn rate, moving or not, on both sides. Vanilla
@@ -739,7 +823,7 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
         return group;
     }
     @Override public void tick() {
-        if (!level().isClientSide() && !levelInitialized) rollLevel(); // Covers /summon and external spawners.
+        if (!level().isClientSide() && !levelInitialized && !isCarcass()) rollLevel(); // Covers /summon and external spawners.
         if (!level().isClientSide() && tickCount % 20 == 0) applyMovementTuning();
         if (!level().isClientSide()) {
             if (engagedTicks > 0) engagedTicks--;
@@ -752,6 +836,11 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
         if (strikeWindup > 0) strikeWindup--;
         if (strikeCooldown > 0) strikeCooldown--;
         super.tick();
+        // A flyer's and a swimmer's own travel keeps them up: their dead sink to the ground.
+        if (isCarcass() && !level().isClientSide() && !onGround() && (species.flyer() || species.aquatic())) {
+            Vec3 velocity = getDeltaMovement();
+            setDeltaMovement(velocity.x * 0.8, Math.max(velocity.y - 0.05, -0.5), velocity.z * 0.8);
+        }
         if (!level().isClientSide()) {
             if (isTamed() && tickCount % 10 == 0) updateTameTrampling();
             if (trampling && horizontalCollision && isAlive() && level() instanceof ServerLevel world) TreeTrample.clear(world, this);
@@ -782,7 +871,9 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
      * costs the server, not its mind, so they run on a slower beat while nothing can change them.
      */
     private boolean bodyAtRest() {
-        if (level().isClientSide() || !Config.RESTING_BODIES.get() || !isAlive()) return false;
+        if (level().isClientSide() || !Config.RESTING_BODIES.get()) return false;
+        if (isCarcass()) return onGround() && !isInWater() && getDeltaMovement().horizontalDistanceSqr() <= 1.0E-6;
+        if (!isAlive()) return false;
         if (!onGround() || isInWater() || isInLava() || isVehicle() || isPassenger() || hurtTime > 0 || getTarget() != null) return false;
         if (getDeltaMovement().horizontalDistanceSqr() > 1.0E-6 || !getNavigation().isDone() || pendingStrike != null) return false;
         if (isTamed() && dev.nez.arksurvivalreturns.feature.companion.CompanionService.of(this).order()
@@ -807,6 +898,7 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
     }
 
     @Override protected void pushEntities() {
+        if (isCarcass()) return;
         if (bodyAtRest() && !bodyDue()) return;
         super.pushEntities();
     }
@@ -868,6 +960,11 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
         output.putString("PackId", packId.toString());
         output.putBoolean("NaturalWildlife", naturalWildlife);
         output.putBoolean("Shown", shown);
+        if (isCarcass()) {
+            output.putBoolean("Carcass", true);
+            output.putDouble("CarcassFood", carcassFood);
+            output.putLong("CarcassDiedAt", carcassDiedAt);
+        }
         tamingInventory.serialize(output.child("TamingInventory"));
         ContainerHelper.saveAllItems(output.child("Harness"), harnessSlot.getItems());
         wildlife().save(output);
@@ -883,6 +980,9 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
         naturalWildlife = input.getBooleanOr("NaturalWildlife", !isPersistenceRequired());
         // An animal saved before this was kept is taken as known: it may have been met.
         shown = input.getBooleanOr("Shown", true);
+        entityData.set(CARCASS, input.getBooleanOr("Carcass", false));
+        carcassFood = input.getDoubleOr("CarcassFood", 0);
+        carcassDiedAt = input.getLongOr("CarcassDiedAt", 0);
         input.child("TamingInventory").ifPresent(tamingInventory::deserialize);
         input.child("Harness").ifPresent(harness -> {
             harnessSlot.clearContent();
@@ -1005,6 +1105,10 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
     }
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
         registrar.add(new AnimationController<CreatureEntity>("movement", 5, state -> {
+            if (isCarcass()) {
+                state.setControllerSpeed(1f);
+                return state.setAndContinue(RawAnimation.begin().thenLoop(carcassClip()));
+            }
             String sedation = CreatureAnimationBridge.sedationClip(this, 0f);
             if (sedation != null) {
                 state.setControllerSpeed(1f);
@@ -1050,7 +1154,7 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
             return state.setAndContinue(RawAnimation.begin().thenLoop(idleClip(action, behavior)));
         }));
         registrar.add(new AnimationController<CreatureEntity>("feeding", 5, state ->
-                species.additiveFood() && eating(action(), behavior()) && !TorporService.restricted(this)
+                species.additiveFood() && !isCarcass() && eating(action(), behavior()) && !TorporService.restricted(this)
                         ? state.setAndContinue(RawAnimation.begin().thenLoop(species.foodClip())) : com.geckolib.animation.object.PlayState.STOP).additiveAnimations());
         var reaction = new AnimationController<CreatureEntity>("reaction", 4, state -> com.geckolib.animation.object.PlayState.STOP)
                 .triggerableAnim("warn", oneShot(species.warningClip()));
@@ -1062,6 +1166,13 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
         registrar.add(reaction);
         registrar.add(new AnimationController<CreatureEntity>("attack", 3, state -> com.geckolib.animation.object.PlayState.STOP)
                 .triggerableAnim("strike", oneShot(species.attack)));
+    }
+
+    /** The loop a dead body lies in: the knock-out loop, else the lying sleep, else the standing sleep. */
+    protected String carcassClip() {
+        var torpor = CreatureTorporClips.of(species);
+        if (torpor != null && torpor.loop() != null) return torpor.loop();
+        return clips().has(ClipRole.SLEEP) ? clips().name(ClipRole.SLEEP) : species.sleepClip();
     }
 
     private static boolean running(BehaviorAction action, BehaviorState behavior) {
@@ -1169,7 +1280,7 @@ public class CreatureEntity extends PathfinderMob implements GeoEntity, OwnableE
     }
     /** Emit on the server once, at original pitch; clients receive the normal positional sound packet. */
     public void playCreatureSound(CreatureSounds.Role role, float volume) {
-        if (level().isClientSide()) return;
+        if (level().isClientSide() || isCarcass()) return;
         if (role == CreatureSounds.Role.WAKE) {
             if (tickCount < nextWakeSoundTick) return;
             nextWakeSoundTick = tickCount + CreatureSounds.durationTicks(species, role) + 20;

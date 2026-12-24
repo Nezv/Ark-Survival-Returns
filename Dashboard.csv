@@ -299,8 +299,9 @@ Open: keep the pin in step with gradle.properties geckolib_version."
 Analysis,A04,Wildlife and recipe audit of the played session,"What made the two-player session of 2026-11-14 feel lifeless and blocked, measured from its save, the recorded sessions and the sources. The findings are in reports/D01_wildlife.md and reports/D02_recipes.md, a section for each theme, and each one is handed to a worker.",User,Claude Opus 5.6,"In production: audit done; the repairs are P00, P21, C05, P23, B13, F45, F46 and C12.
 2026-12-23 (Claude Opus 5.6): the causes found are hunting allowed at night only, no commitment in decisions, one kill in two game days, a pickaxe behind two benches, ARK costs on Minecraft yields and a playthrough test that lifts every gate.
 Open: nothing of it is repaired yet."
-Feature,F45,Carcasses,"The body of an animal killed by another animal stays on the ground as food: hunters eat from it until it is gone or has rotted, and a player can take what is left. Kills by players and tames drop their loot as before.",User,,"Planned.
-Open: everything."
+Feature,F45,Carcasses,"The body of a wild animal killed by another wild animal stays as a carcass until it is eaten, taken or ten minutes old; a player right-clicks or hits it for what is left, in full with a knife or axe and half without. Kills by players and tames drop their loot as before.",User,Claude Sonnet 5.6,"Implemented; compiles, unit tests of the rules pass, GameTests written and not run, not seen in the game.
+2026-12-23 (Claude Sonnet 5.6): the carcass, its API for hunters and four GameTests added.
+Open: hunters do not eat from it yet, and dead flyers and swimmers keep a living animation."
 Feature,F46,Progression check,"python Ark/tools/progression_audit.py plays the recipe tree from bare hands without the game: real yields, real levels and no gate lifted. It fails when an item takes too long, needs too many benches or cannot be reached, and it replaces the playthrough run (F43) as the test of progression.",User,,"Planned.
 Open: everything."
 Change,C12,Gathering yields that match the Ark costs,"Hands and tools gather enough for the Ark-scaled recipes (P23): the flint knife cuts more fiber, leaves give more twigs and loose rocks lie closer together.",User,,"Planned.
